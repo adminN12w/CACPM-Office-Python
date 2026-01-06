@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.env
+venv/
+.git/
+python_pdf/output/
+python_excel/temp/
