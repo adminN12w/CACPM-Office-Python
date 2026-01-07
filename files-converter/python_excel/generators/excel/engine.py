@@ -10,7 +10,6 @@ from .sheets.report import (
     fill_report_sheet
 )
 from .sheets.reference import fill_reference_sheet
-from performance.tracker import track_speed
 import time
 
 # Calculate the path once when the module loads
@@ -21,8 +20,6 @@ TEMPLATE_PATH = os.path.join(BASE_DIR, "templates", "template.xlsx")
 with open(TEMPLATE_PATH, "rb") as f:
     TEMPLATE_BINARY = f.read()
 
-@track_speed(mode_name="Combined Gen With Cache Report")
-# @track_speed(mode_name="Combined Gen")
 def generate_full_report(data, mode="combined"):
     # print(f"Processing data: {data}")
     
@@ -61,13 +58,13 @@ def generate_full_report(data, mode="combined"):
         start_report = time.perf_counter()
         fill_report_header(ws_report, data)
         fill_report_sheet(ws_report, data) # This handles all shifts
-        print(f"   >> Report Sheet Part took: {(time.perf_counter() - start_report)*1000:.2f}ms")
+        # print(f"   >> Report Sheet Part took: {(time.perf_counter() - start_report)*1000:.2f}ms")
         
         start_ref = time.perf_counter()
         reference_data = data.get('reference', [])
         fill_reference_sheet(ws_ref, reference_data, data.get("table_title", "PHOTO REFERENCE"))
         _apply_reference_print_settings(ws_ref)
-        print(f"   >> Reference Sheet Part took: {(time.perf_counter() - start_ref)*1000:.2f}ms")
+        # print(f"   >> Reference Sheet Part took: {(time.perf_counter() - start_ref)*1000:.2f}ms")
 
         # Tab focus management
         wb.active = 0
