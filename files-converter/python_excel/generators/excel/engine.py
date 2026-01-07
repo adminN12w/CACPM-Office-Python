@@ -1,5 +1,6 @@
 # generators/excel/engine.py
 import os
+import io
 from openpyxl import load_workbook
 from .sheets.report import (
     fill_report_header, 
@@ -9,7 +10,19 @@ from .sheets.report import (
     fill_report_sheet
 )
 from .sheets.reference import fill_reference_sheet
+from performance.tracker import track_speed
+import time
 
+# Calculate the path once when the module loads
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+TEMPLATE_PATH = os.path.join(BASE_DIR, "templates", "template.xlsx")
+
+# READ FROM DISK ONLY ONCE
+with open(TEMPLATE_PATH, "rb") as f:
+    TEMPLATE_BINARY = f.read()
+
+@track_speed(mode_name="Combined Gen With Cache Report")
+# @track_speed(mode_name="Combined Gen")
 def generate_full_report(data, mode="combined"):
     # print(f"Processing data: {data}")
     
@@ -22,9 +35,8 @@ def generate_full_report(data, mode="combined"):
             print("ERROR: Missing required data")
 
     # 2. Setup Workbook
-    base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    template_path = os.path.join(base_dir, "templates", "template.xlsx")
-    wb = load_workbook(template_path)
+    template_stream = io.BytesIO(TEMPLATE_BINARY)
+    wb = load_workbook(template_stream)
     
     ws_report = wb.worksheets[0]
     ws_ref = wb.worksheets[1]
@@ -46,12 +58,16 @@ def generate_full_report(data, mode="combined"):
         wb.remove(ws_report)
 
     elif mode == "combined":
+        start_report = time.perf_counter()
         fill_report_header(ws_report, data)
         fill_report_sheet(ws_report, data) # This handles all shifts
+        print(f"   >> Report Sheet Part took: {(time.perf_counter() - start_report)*1000:.2f}ms")
         
+        start_ref = time.perf_counter()
         reference_data = data.get('reference', [])
         fill_reference_sheet(ws_ref, reference_data, data.get("table_title", "PHOTO REFERENCE"))
         _apply_reference_print_settings(ws_ref)
+        print(f"   >> Reference Sheet Part took: {(time.perf_counter() - start_ref)*1000:.2f}ms")
 
         # Tab focus management
         wb.active = 0

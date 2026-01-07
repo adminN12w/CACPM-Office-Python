@@ -76,15 +76,34 @@ def get_wrap_count(text, width=90):
         lines.extend(wrapped)
     return len(lines)
 
+def unmerge_range(ws, start_row, end_row):
+    """Unmerge any merged ranges that overlap [start_row, end_row] in a single pass."""
+    for m_range in list(ws.merged_cells.ranges):
+        if m_range.min_row <= end_row and m_range.max_row >= start_row:
+            try:
+                ws.unmerge_cells(range_string=m_range.coord)
+            except:
+                continue
+
+
 def unmerge_rows(ws, target_rows):
-    """Unmerge all cells in specified rows"""
-    for target_row in target_rows:
-        for m_range in list(ws.merged_cells.ranges):
-            if m_range.min_row <= target_row <= m_range.max_row:
-                try:
-                    ws.unmerge_cells(range_string=m_range.coord)
-                except:
-                    continue
+    """Unmerge all cells in specified rows by delegating to unmerge_range with contiguous ranges."""
+    if not target_rows:
+        return
+    rows = sorted(set(target_rows))
+    # Consolidate contiguous blocks to minimize calls
+    start = prev = rows[0]
+    ranges = []
+    for r in rows[1:]:
+        if r == prev + 1:
+            prev = r
+        else:
+            ranges.append((start, prev))
+            start = prev = r
+    ranges.append((start, prev))
+
+    for s, e in ranges:
+        unmerge_range(ws, s, e)
 
 def create_standard_border():
     """Create standard thin border"""

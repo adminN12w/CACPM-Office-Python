@@ -10,6 +10,7 @@ from .report_helpers import (
     get_wrap_count, 
     insert_dynamic_rows, 
     unmerge_rows,
+    unmerge_range,
     create_standard_border,
     apply_standard_cell_style,
     apply_number_format,
@@ -59,46 +60,72 @@ def fill_report_header(ws, data):
             ws["I9"].value = report_date
 
 def fill_activities(ws, data, start_row=11): # Use start_row
-    width_limit = 80 
+    width_limit = 80
     count_today = get_wrap_count(data.get('activityToday', ''), width=width_limit)
     count_next = get_wrap_count(data.get('workPlanNextDay', ''), width=width_limit)
-    
+
     # Template capacity is 10 rows (Rows 12 to 21)
     CAPACITY = 10
     needed_rows = max(CAPACITY, count_today, count_next)
-    shift = needed_rows - CAPACITY if needed_rows > CAPACITY else 0
+    shift = max(0, needed_rows - CAPACITY)
 
     # --- STEP 2: PREPARE SPACE ---
     if shift > 0:
-        # Insert rows at the end of the activity block (Original Row 22)
-        # We calculate it relative to our start_row + 1 (header) + CAPACITY
         ws.insert_rows(start_row + 1 + CAPACITY, amount=shift)
 
     # --- STEP 3: THE SPILLER WRITE ---
-    write_wrapped_rows(ws, start_row=start_row + 1, col=2, text=data.get('activityToday', ''), width=width_limit)
-    write_wrapped_rows(ws, start_row=start_row + 1, col=7, text=data.get('workPlanNextDay', ''), width=width_limit)
+    n_today = write_wrapped_rows(ws, start_row=start_row + 1, col=2, text=data.get('activityToday', ''), width=width_limit)
+    n_next = write_wrapped_rows(ws, start_row=start_row + 1, col=7, text=data.get('workPlanNextDay', ''), width=width_limit)
 
-    # --- STEP 4: REPAIR MERGES & ALIGNMENT ---
+    # --- STEP 4: REPAIR MERGES & APPLY STYLE (OPTIMIZED) ---
+    block_start = start_row + 1
+    block_end = block_start + needed_rows - 1
+
+    # Unmerge any merged ranges that intersect our block in a single pass
+    unmerge_range(ws, block_start, block_end)
+
+    # Reuse style objects (fewer object creations)
+    std_border = create_standard_border()
+    std_alignment = Alignment(horizontal='left', vertical='top', wrap_text=False, indent=1)
+    std_font = Font(name="Arial", size=10)
+
     for i in range(needed_rows):
-        r = (start_row + 1) + i
-        
-        # Clear/Re-merge logic...
-        for merge in list(ws.merged_cells.ranges):
-            if merge.min_row <= r <= merge.max_row:
-                try: ws.unmerge_cells(range_string=m.coord)
-                except: continue
+        r = block_start + i
 
-        safe_merge(ws, r, 2, r, 6)  
-        safe_merge(ws, r, 7, r, 11) 
+        # Only merge/format sides that have content (reduces merge ops when empty)
+        if i < n_today:
+            safe_merge(ws, r, 2, r, 6)
+        else:
+            # Ensure left-side cells are unmerged and cleared
+            unmerge_range(ws, r, r)
+
+        if i < n_next:
+            safe_merge(ws, r, 7, r, 11)
+        else:
+            # Ensure right-side cells are unmerged and cleared
+            unmerge_range(ws, r, r)
 
         ws.row_dimensions[r].height = 16.5
-        for col in range(2, 12):
-            cell = ws.cell(row=r, column=col)
-            # Added INDENT for professional look
-            cell.alignment = Alignment(horizontal='left', vertical='top', wrap_text=False, indent=1)
-            cell.font = Font(name="Arial", size=10)
-            cell.border = Border(left=Side(style='thin'), right=Side(style='thin'),
-                                 top=Side(style='thin'), bottom=Side(style='thin'))
+
+        # Only style cells if the corresponding side has content
+        for col in range(2, 7):
+            if i < n_today:
+                cell = ws.cell(row=r, column=col)
+                cell.alignment = std_alignment
+                cell.font = std_font
+                cell.border = std_border
+            else:
+                # Keep it blank and avoid styling
+                continue
+
+        for col in range(7, 12):
+            if i < n_next:
+                cell = ws.cell(row=r, column=col)
+                cell.alignment = std_alignment
+                cell.font = std_font
+                cell.border = std_border
+            else:
+                continue
 
     return shift
 
@@ -192,6 +219,15 @@ def fill_team_tables(ws, data, start_row):
     style_source_row = start_row 
     standard_border = create_standard_border()
 
+    # Precompute source styles for the template row to avoid copying per-data-row
+    style_map = {}
+    for col in range(2, 12):
+        s = ws.cell(row=style_source_row, column=col)
+        if s.has_style:
+            style_map[col] = (copy(s.font), copy(s.fill), copy(s.alignment), s.number_format)
+        else:
+            style_map[col] = None
+
     for i in range(needed_rows):
         r = start_row + i
         ws.row_dimensions[r].height = 18 
@@ -199,16 +235,24 @@ def fill_team_tables(ws, data, start_row):
         mgmt = mgmt_team[i] if i < len(mgmt_team) else {}
         work = work_team[i] if i < len(work_team) else {}
 
-        # 1. STYLE CLONING & BORDER ENFORCEMENT
+        # 1. STYLE CLONING & BORDER ENFORCEMENT (fast)
+        # Avoid copying styles for empty sides to save expensive style assignments
+        mgmt_has = bool(mgmt.get('description', ''))
+        work_has = bool(work.get('description', ''))
+
         for col in range(2, 12):
-            source_cell = ws.cell(row=style_source_row, column=col) 
             target_cell = ws.cell(row=r, column=col)
-            
-            if source_cell.has_style:
-                target_cell.font = copy(source_cell.font)
-                target_cell.fill = copy(source_cell.fill)
-                # We will override alignment below specifically
-            
+            s = style_map[col]
+            # Only apply style copies if the relevant side has data
+            if col <= 6 and mgmt_has:
+                if s:
+                    target_cell.font = s[0]
+                    target_cell.fill = s[1]
+            elif col >= 7 and work_has:
+                if s:
+                    target_cell.font = s[0]
+                    target_cell.fill = s[1]
+            # Borders still applied to every cell for consistent grid
             target_cell.border = standard_border
 
         # 2. MERGES (Description B:C and G:H)
@@ -329,11 +373,12 @@ def fill_material_machinery_tables(ws, data, start_row):
 
     # --- 2. STYLE THE MAIN BLUE HEADER (Row 1) ---
     ws.row_dimensions[header_row].height = 20
+    align_center = Alignment(horizontal='center', vertical='center')
     for col in range(2, 12):
         cell = ws.cell(row=header_row, column=col)
         cell.fill = header_fill
         cell.font = white_font_bold
-        cell.alignment = Alignment(horizontal='center', vertical='center')
+        cell.alignment = align_center
         cell.border = thin_border
 
     # Merge the Top Header into two blocks
@@ -351,15 +396,27 @@ def fill_material_machinery_tables(ws, data, start_row):
     # Clear any merges in the label row so "Unit" isn't hidden
     unmerge_rows(ws, [sub_header_row])
 
+    align_center = Alignment(horizontal='center', vertical='center')
     for i, col in enumerate(range(2, 12)):
         cell = ws.cell(row=sub_header_row, column=col)
         cell.value = labels[i]
         cell.font = label_font_small
         cell.fill = PatternFill(fill_type=None) # Ensure no background color
-        cell.alignment = Alignment(horizontal='center', vertical='center')
+        cell.alignment = align_center
         cell.border = thin_border
 
     # 5. DATA FILLING
+
+    # Precompute style for the data template row to avoid copying each iteration
+    thin_border = create_standard_border()
+    style_map_mat = {}
+    for col in range(2, 12):
+        s = ws.cell(row=data_start_row, column=col)
+        if s.has_style:
+            style_map_mat[col] = (copy(s.font), copy(s.fill), copy(s.alignment), s.number_format)
+        else:
+            style_map_mat[col] = None
+
     for i in range(data_length):
         r = data_start_row + i 
         ws.row_dimensions[r].height = 18
@@ -373,18 +430,21 @@ def fill_material_machinery_tables(ws, data, start_row):
 
         # --- STEP B: STYLE & BORDER ---
         centered_dash_format = '#,##0;(#,##0);"-"'
-        thin_border = create_standard_border()
         
         for col in range(2, 12):
             cell = ws.cell(row=r, column=col)
-            copy_cell_style(ws.cell(row=data_start_row, column=col), cell)
+            s = style_map_mat[col]
+            if s:
+                cell.font = s[0]
+                cell.fill = s[1]
+                # alignment will be set below
             cell.border = thin_border
             
-            # --- CUSTOM ALIGNMENT LOGIC ---
+            # --- CUSTOM ALIGNMENT LOGIC (reused objects) ---
             if col in [2, 7]:  # Columns B and G (Descriptions)
                 cell.alignment = Alignment(horizontal='left', vertical='center', indent=1)
             else:              # All other columns (Unit, Prev, Today, Accum)
-                cell.alignment = Alignment(horizontal='center', vertical='center')
+                cell.alignment = align_center
 
         fill_material_machinery_data_row(ws, r, mat, mach)
 

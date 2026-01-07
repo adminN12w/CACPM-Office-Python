@@ -1,1 +1,13 @@
 .venv/
+
+# Byte-compiled / cache
+__pycache__/
+*.py[cod]
+*.pyc
+
+# Profiling outputs
+profile_output.prof
+performance/*.prof
+
+# Local editor files
+.vscode/
