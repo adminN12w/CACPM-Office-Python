@@ -77,14 +77,14 @@ def fill_activities(ws, data, start_row=11): # Use start_row
     n_today = write_wrapped_rows(ws, start_row=start_row + 1, col=2, text=data.get('activityToday', ''), width=width_limit)
     n_next = write_wrapped_rows(ws, start_row=start_row + 1, col=7, text=data.get('workPlanNextDay', ''), width=width_limit)
 
-    # --- STEP 4: REPAIR MERGES & APPLY STYLE (OPTIMIZED) ---
+    # --- STEP 4: REPAIR MERGES & APPLY STYLE (FIXED & SYMMETRICAL) ---
     block_start = start_row + 1
     block_end = block_start + needed_rows - 1
 
-    # Unmerge any merged ranges that intersect our block in a single pass
+    # 1. Clean the entire block area once
     unmerge_range(ws, block_start, block_end)
 
-    # Reuse style objects (fewer object creations)
+    # 2. Setup styles once
     std_border = create_standard_border()
     std_alignment = Alignment(horizontal='left', vertical='top', wrap_text=False, indent=1)
     std_font = Font(name="Arial", size=10)
@@ -92,40 +92,18 @@ def fill_activities(ws, data, start_row=11): # Use start_row
     for i in range(needed_rows):
         r = block_start + i
 
-        # Only merge/format sides that have content (reduces merge ops when empty)
-        if i < n_today:
-            safe_merge(ws, r, 2, r, 6)
-        else:
-            # Ensure left-side cells are unmerged and cleared
-            unmerge_range(ws, r, r)
-
-        if i < n_next:
-            safe_merge(ws, r, 7, r, 11)
-        else:
-            # Ensure right-side cells are unmerged and cleared
-            unmerge_range(ws, r, r)
+        # Force merge both sides so Row 16+ is never individual cells
+        safe_merge(ws, r, 2, r, 6)   # Left (B:F)
+        safe_merge(ws, r, 7, r, 11)  # Right (G:K)
 
         ws.row_dimensions[r].height = 16.5
 
-        # Only style cells if the corresponding side has content
-        for col in range(2, 7):
-            if i < n_today:
-                cell = ws.cell(row=r, column=col)
-                cell.alignment = std_alignment
-                cell.font = std_font
-                cell.border = std_border
-            else:
-                # Keep it blank and avoid styling
-                continue
-
-        for col in range(7, 12):
-            if i < n_next:
-                cell = ws.cell(row=r, column=col)
-                cell.alignment = std_alignment
-                cell.font = std_font
-                cell.border = std_border
-            else:
-                continue
+        # Style the whole row consistently
+        for col in range(2, 12):
+            cell = ws.cell(row=r, column=col)
+            cell.alignment = std_alignment
+            cell.font = std_font
+            cell.border = std_border
 
     return shift
 
