@@ -1,14 +1,9 @@
 from datetime import datetime
 from openpyxl.styles import Font, Alignment, PatternFill
-from ...common.helpers import to_num
 from copy import copy
-from ..templates import copy_cell_style
-from openpyxl.cell.cell import MergedCell
-from openpyxl.styles import Border, Side
 from .report_helpers import (
     write_wrapped_rows, 
     get_wrap_count, 
-    insert_dynamic_rows, 
     unmerge_rows,
     unmerge_range,
     create_standard_border,
@@ -18,7 +13,6 @@ from .report_helpers import (
     apply_borders_to_range,
     fill_material_machinery_data_row,
     style_footer_row,
-    style_material_machinery_headers,
     safe_merge
 )
 

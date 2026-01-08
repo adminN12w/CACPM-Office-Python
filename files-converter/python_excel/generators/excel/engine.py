@@ -4,9 +4,6 @@ import io
 from openpyxl import load_workbook
 from .sheets.report import (
     fill_report_header, 
-    fill_activities, 
-    fill_team_tables, 
-    fill_material_machinery_tables,
     fill_report_sheet
 )
 from .sheets.reference import fill_reference_sheet

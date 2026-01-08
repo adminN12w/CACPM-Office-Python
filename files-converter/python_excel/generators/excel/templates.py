@@ -1,5 +1,4 @@
 from copy import copy
-from openpyxl.styles import PatternFill
 from openpyxl.cell.cell import MergedCell 
 
 def copy_row(ws, src_row, tgt_row):

@@ -2,7 +2,6 @@ import subprocess
 import os
 import tempfile
 import platform
-import shutil
 
 def get_libreoffice_command():
     """Returns the correct LibreOffice command based on the OS."""
