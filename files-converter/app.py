@@ -1,9 +1,10 @@
 import os
-from flask import Flask, request, send_file
+from flask import Flask, request, send_file, jsonify
 from flask_cors import CORS
 import io
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
+from datetime import datetime
 
 # 1. Import the Engine and the Writer
 from python_excel.generators.excel.engine import generate_full_report
@@ -100,7 +101,7 @@ def generate_report():
     return send_file(
         output,
         as_attachment=True,
-        download_name="Report_Only_Verification.xlsx",
+        download_name="Report_Only_Verification.xlsm",
         mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
 
@@ -114,9 +115,42 @@ def generate_reference():
     return send_file(
         output,
         as_attachment=True,
-        download_name="Reference_Only_Verification.xlsx",
+        download_name="Reference_Only_Verification.xlsm",
         mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
+
+@app.route("/generate-car", methods=["POST"])
+def generate_car():
+    payload = request.json
+    # The payload structure: {"data": {"description": "...", "photo_groups": [...]}}
+    data = payload.get('data') 
+    
+    if not data:
+        logger.error(f"Request {request.request_id}: Missing 'data' in CAR payload")
+        return jsonify({"error": "No data provided"}), 400
+
+    logger.info(f"Request {request.request_id}: Generating Corrective Action Report (CAR)")
+
+    try:
+        # We call the engine with mode="car"
+        wb = generate_full_report(data, mode="car")
+        
+        # Save to memory using your existing helper
+        output = save_to_memory(wb)
+        
+        # Generate a dynamic filename
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = f"CAR_Report_{timestamp}.xlsm"
+
+        return send_file(
+            output,
+            as_attachment=True,
+            download_name=filename,
+            mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+    except Exception as e:
+        logger.exception(f"Request {request.request_id}: CAR Generation failed: {str(e)}")
+        return jsonify({"error": "Failed to generate CAR report", "details": str(e)}), 500
 
 @app.route("/generate-combined", methods=["POST"])
 def generate_combined():
@@ -128,7 +162,7 @@ def generate_combined():
     return send_file(
         output,
         as_attachment=True,
-        download_name="Full_Combined_Report.xlsx",
+        download_name="Full_Combined_Report.xlsm",
         mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
 
@@ -152,7 +186,7 @@ def generate_report_pdf():
         excel_output = save_to_memory(wb)
         
         # 2. Save Excel to temporary file
-        with tempfile.NamedTemporaryFile(suffix='.xlsx', delete=False) as tmp_excel:
+        with tempfile.NamedTemporaryFile(suffix='.xlsm', delete=False) as tmp_excel:
             tmp_excel.write(excel_output.getvalue())
             tmp_excel_path = tmp_excel.name
         
@@ -210,7 +244,7 @@ def generate_reference_pdf():
         excel_output = save_to_memory(wb)
         
         # 2. Save Excel to temporary file
-        with tempfile.NamedTemporaryFile(suffix='.xlsx', delete=False) as tmp_excel:
+        with tempfile.NamedTemporaryFile(suffix='.xlsm', delete=False) as tmp_excel:
             tmp_excel.write(excel_output.getvalue())
             tmp_excel_path = tmp_excel.name
         
@@ -268,7 +302,7 @@ def generate_combined_pdf():
         excel_output = save_to_memory(wb)
         
         # 2. Save Excel to temporary file
-        with tempfile.NamedTemporaryFile(suffix='.xlsx', delete=False) as tmp_excel:
+        with tempfile.NamedTemporaryFile(suffix='.xlsm', delete=False) as tmp_excel:
             tmp_excel.write(excel_output.getvalue())
             tmp_excel_path = tmp_excel.name
         

@@ -7,11 +7,13 @@ from .sheets.report import (
     fill_report_sheet
 )
 from .sheets.reference import fill_reference_sheet
+from .sheets.car.car import fill_car_sheet
 import time
 
 # Calculate the path once when the module loads
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-TEMPLATE_PATH = os.path.join(BASE_DIR, "templates", "template.xlsx")
+# TEMPLATE_PATH = os.path.join(BASE_DIR, "templates", "template.xlsx")
+TEMPLATE_PATH = os.path.join(BASE_DIR, "templates", "template.xlsm")
 
 # READ FROM DISK ONLY ONCE
 with open(TEMPLATE_PATH, "rb") as f:
@@ -30,7 +32,7 @@ def generate_full_report(data, mode="combined"):
 
     # 2. Setup Workbook
     template_stream = io.BytesIO(TEMPLATE_BINARY)
-    wb = load_workbook(template_stream)
+    wb = load_workbook(template_stream, keep_vba=True)
     
     ws_report = wb.worksheets[0]
     ws_ref = wb.worksheets[1]
@@ -50,6 +52,22 @@ def generate_full_report(data, mode="combined"):
         fill_reference_sheet(ws_ref, reference_data, data.get("table_title", "PHOTO REFERENCE"))
         _apply_reference_print_settings(ws_ref)
         wb.remove(ws_report)
+
+    elif mode == "car":
+            # 1. Identify the CAR sheet. 
+            # If your template has Report(0), Ref(1), and CAR(2):
+            ws_car = wb.worksheets[2] 
+            
+            # 2. Fill the data using our Smart Joint logic
+            fill_car_sheet(ws_car, data)
+            
+            # 3. Clean up: Remove the other tabs so the user only gets the CAR
+            # Be careful: removing index 0 shifts the list!
+            while len(wb.worksheets) > 1:
+                for sheet in wb.worksheets:
+                    if sheet != ws_car:
+                        wb.remove(sheet)
+                        break
 
     elif mode == "combined":
         start_report = time.perf_counter()

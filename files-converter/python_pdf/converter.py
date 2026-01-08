@@ -34,7 +34,7 @@ def excel_to_pdf(input_excel_path):
             subprocess.run(command, check=True, capture_output=True, text=True)
             
             # 4. Identify the resulting PDF
-            filename = os.path.basename(input_excel_path).replace('.xlsx', '.pdf')
+            filename = os.path.basename(input_excel_path).replace('.xlsm', '.pdf')
             pdf_path = os.path.join(tmp_dir, filename)
             
             # 5. Read the file into memory before the folder is deleted
