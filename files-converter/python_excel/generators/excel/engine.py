@@ -36,6 +36,7 @@ def generate_full_report(data, mode="combined"):
     
     ws_report = wb.worksheets[0]
     ws_ref = wb.worksheets[1]
+    ws_car = wb.worksheets[2]
 
     # --- REMOVED THE LOOSE CALLS FROM HERE ---
     # We don't call fill_activities etc. here because they are 
@@ -70,16 +71,18 @@ def generate_full_report(data, mode="combined"):
                         break
 
     elif mode == "combined":
-        start_report = time.perf_counter()
+        # start_report = time.perf_counter()
         fill_report_header(ws_report, data)
         fill_report_sheet(ws_report, data) # This handles all shifts
         # print(f"   >> Report Sheet Part took: {(time.perf_counter() - start_report)*1000:.2f}ms")
         
-        start_ref = time.perf_counter()
+        # start_ref = time.perf_counter()
         reference_data = data.get('reference', [])
         fill_reference_sheet(ws_ref, reference_data, data.get("table_title", "PHOTO REFERENCE"))
         _apply_reference_print_settings(ws_ref)
         # print(f"   >> Reference Sheet Part took: {(time.perf_counter() - start_ref)*1000:.2f}ms")
+
+        fill_car_sheet(ws_car, data)
 
         # Tab focus management
         wb.active = 0

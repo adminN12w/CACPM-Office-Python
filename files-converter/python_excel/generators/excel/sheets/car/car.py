@@ -50,21 +50,22 @@ def fill_car_sheet(ws, car_data):
 
         # 4. Handle Lane 3: The Smart Joint logic
         if i > 0 and this_date == last_date:
-            # SAME DATE: Expand the existing vertical merge downward
-            # We merge from the start of this date group to the bottom of current block
-            safe_merge(ws, date_start_row + 1, 5, current_row + 3, 7)
+            # Merge from the VERY TOP of the first block in this date group
+            safe_merge(ws, date_start_row, 5, current_row + 3, 7)
+            apply_date_joint_style(ws, date_start_row, current_row + 3)
         else:
-            # NEW DATE: Create a new box and anchor it
-            safe_merge(ws, current_row + 1, 5, current_row + 3, 7)
-            write_to_merged_safe(ws, current_row + 1, 5, this_date)
-            apply_date_joint_style(ws, current_row + 1, 5)
-            # Update tracking for potential next row jointing
+            # Start a new date box at the current padding row
+            safe_merge(ws, current_row, 5, current_row + 3, 7)
+            write_to_merged_safe(ws, current_row, 5, this_date)
+            apply_date_joint_style(ws, current_row, current_row + 3)
+            
+            # Anchor tracking to the padding row
             date_start_row = current_row
             last_date = this_date
 
         # 5. Insert Images into Lane 1 (Col 1) and Lane 2 (Col 3)
         images = group.get("images", [])
-        process_and_insert_images(ws, {"images": images}, image_cache, current_row + 1, [1, 3])
+        process_and_insert_images(ws, {"images": images}, image_cache, current_row + 1, [2, 4])
 
         # 6. Fill Footers (Row 9, 13, 17...)
         footers = group.get("footers", [])
