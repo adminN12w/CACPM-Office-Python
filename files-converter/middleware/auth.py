@@ -10,8 +10,8 @@ def authenticate_token(f):
         token = None
 
         # Try cookie FIRST (primary method for Python API)
-        if "access_token" in request.cookies:
-            token = request.cookies.get("access_token")
+        if "token" in request.cookies:
+            token = request.cookies.get("token")
             current_app.logger.info(f"🔑 AUTH: Token extracted from cookie")
         
         # Fallback to Authorization header (for compatibility with other clients)
