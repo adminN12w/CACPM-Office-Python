@@ -15,8 +15,90 @@ from .report_helpers import (
     style_footer_row,
     safe_merge
 )
+import base64
+from io import BytesIO
+from openpyxl.drawing.image import Image
+from openpyxl.drawing.spreadsheet_drawing import AnchorMarker, OneCellAnchor, XDRPositiveSize2D
+from openpyxl.utils.units import pixels_to_EMU
+
+def _add_logo_to_sheet(ws, logo_data, position, logo_name):
+    """Helper function to add logo to worksheet"""
+    try:
+        # Handle both base64 and local paths
+        if logo_data.startswith('data:image'):
+            # Base64 handling (existing code)
+            header, encoded = logo_data.split(',', 1)
+            image_bytes = base64.b64decode(encoded)
+        else:
+            # Local file path handling
+            with open(logo_data, 'rb') as f:
+                image_bytes = f.read()
+        
+        img = Image(BytesIO(image_bytes))
+        
+        # Handle positioning
+        if position == "koica_end_K1":
+            from openpyxl.drawing.spreadsheet_drawing import AnchorMarker, OneCellAnchor, XDRPositiveSize2D
+            from openpyxl.utils.units import pixels_to_EMU
+            
+            # 1. Pixel Math for alignment
+            col_widths = {'J': 8.43, 'K': 12.71}
+            col_widths_pixels = {col: width * 7.4 for col, width in col_widths.items()}
+            total_target_width = col_widths_pixels['J'] + col_widths_pixels['K']
+            
+            # 2. Calculate Offset (How much to nudge it right)
+            offset_pixels = total_target_width - img.width
+            offset_emus = pixels_to_EMU(offset_pixels)
+            
+            # 3. Define the size (Extent) of the image in EMUs
+            size = XDRPositiveSize2D(pixels_to_EMU(img.width), pixels_to_EMU(img.height))
+            
+            # 4. Create the Marker (Column 9 is J)
+            # We anchor at J1 (row 0) and nudge it right by offset_emus
+            marker = AnchorMarker(col=9, colOff=offset_emus, row=0, rowOff=0)
+            
+            # 5. Create the Anchor object
+            img.anchor = OneCellAnchor(_from=marker, ext=size)
+            
+            print(f"🎯 KOICA: Anchored to J1 with {offset_pixels}px offset to hit end of K1")
+            
+        elif position == "B1":
+            # Simple left align
+            img.anchor = "B1"
+        else:
+            img.anchor = position
+            
+        ws.add_image(img)
+        return True
+        
+    except Exception as e:
+        print(f"❌ Error adding {logo_name} logo: {e}")
+        return False
 
 def fill_report_header(ws, data):
+    print("=== PROCESSING DYNAMIC LOGOS ===")
+    
+    # Handle dynamic logos from data
+    logos = data.get('logos', {})
+    cacpm_logo = logos.get('cacpm')
+    koica_logo = logos.get('koica')
+    
+    # 1. Clear existing images so we don't stack logos on top of each other
+    if hasattr(ws, '_images') and ws._images:
+        print(f"Removing {len(ws._images)} existing static images...")
+        ws._images.clear()
+    
+    # 2. Add Left Logo (CACPM) - Starts neatly at B1
+    if cacpm_logo:
+        # We pass 'B1' which triggers the simple left-align logic
+        if _add_logo_to_sheet(ws, cacpm_logo, 'B1', "CACPM"):
+            print("✅ Added CACPM logo (Left Aligned B1)")
+    
+    # 3. Add Right Logo (KOICA) - Ends neatly at K1
+    if koica_logo:
+        # We pass the special key 'koica_end_K1' to trigger the offset math
+        if _add_logo_to_sheet(ws, koica_logo, 'koica_end_K1', "KOICA"):
+            print("✅ Added KOICA logo (Right Aligned K1)")
     # We are switching from "B" to "A" because "B" is a read-only MergedCell
     
     # Project Name (B7)
