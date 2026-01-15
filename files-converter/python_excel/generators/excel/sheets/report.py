@@ -60,7 +60,7 @@ def _add_logo_to_sheet(ws, logo_data, position, logo_name):
             # 5. Create the Anchor object
             img.anchor = OneCellAnchor(_from=marker, ext=size)
             
-            print(f"🎯 KOICA: Anchored to J1 with {offset_pixels}px offset to hit end of K1")
+            # print(f"🎯 KOICA: Anchored to J1 with {offset_pixels}px offset to hit end of K1")
             
         elif position == "B1":
             # Simple left align
@@ -76,7 +76,7 @@ def _add_logo_to_sheet(ws, logo_data, position, logo_name):
         return False
 
 def fill_report_header(ws, data):
-    print("=== PROCESSING DYNAMIC LOGOS ===")
+    # print("=== PROCESSING DYNAMIC LOGOS ===")
     
     logos = data.get('logos', {})
     cacpm_logo = logos.get('cacpm')
@@ -110,12 +110,14 @@ def fill_report_header(ws, data):
 
     # 3. Add the logos
     if cacpm_logo:
-        if _add_logo_to_sheet(ws, cacpm_logo, 'B1', "CACPM"):
-            print("✅ Added CACPM logo at B1")
+        _add_logo_to_sheet(ws, cacpm_logo, 'B1', "CACPM")
+        # if _add_logo_to_sheet(ws, cacpm_logo, 'B1', "CACPM"):
+            # print("✅ Added CACPM logo at B1")
             
     if koica_logo:
-        if _add_logo_to_sheet(ws, koica_logo, 'koica_end_K1', "KOICA"):
-            print("✅ Added KOICA logo at K1")
+        _add_logo_to_sheet(ws, koica_logo, 'koica_end_K1', "KOICA")
+        # if _add_logo_to_sheet(ws, koica_logo, 'koica_end_K1', "KOICA"):
+            # print("✅ Added KOICA logo at K1")
     # We are switching from "B" to "A" because "B" is a read-only MergedCell
     
     # Project Name (B7)

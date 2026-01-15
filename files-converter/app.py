@@ -328,72 +328,72 @@ def generate_reference_pdf():
                 pass
 
 @app.route("/generate-combined-pdf", methods=["POST"])
-# @authenticate_token
-# @limiter.limit("5 per minute")
+@authenticate_token
+@limiter.limit("5 per minute")
 def generate_combined_pdf():
-    # try:
-    if not request.json:
-        return "Invalid JSON format", 400
-    if 'data' not in request.json:
-        return "Missing 'data' field", 400
-    if not isinstance(request.json['data'], dict):
-        return "'data' must be an object", 400
-
-    payload = request.json
-    mode = payload.get('mode', 'combined')
-    data = payload.get('data')
-
-    # Validate user ownership of data
-    # validate_user_ownership(data)
-    # app.logger.info(f"Combined PDF generation: UserID={request.user.get('userId')}")
-    
     try:
-        # 1. Generate Excel first
-        wb = generate_full_report(data, mode="combined")
-        excel_output = save_to_memory(wb)
-        
-        # 2. Save Excel to temporary file
-        with tempfile.NamedTemporaryFile(suffix='.xlsm', delete=False) as tmp_excel:
-            tmp_excel.write(excel_output.getvalue())
-            tmp_excel_path = tmp_excel.name
-        
-        # 3. Convert to PDF (using temp directory)
-        pdf_data = excel_to_pdf(tmp_excel_path)
+        if not request.json:
+            return "Invalid JSON format", 400
+        if 'data' not in request.json:
+            return "Missing 'data' field", 400
+        if not isinstance(request.json['data'], dict):
+            return "'data' must be an object", 400
 
-        if pdf_data:  # Just check if bytes exist, not os.path.exists()
-            return send_file(
-                io.BytesIO(pdf_data),  # Use the bytes directly
-                as_attachment=True,
-                download_name="Full_Combined_Report.pdf",
-                mimetype="application/pdf"
-            )
-    #     else:
-    #         return "PDF conversion failed", 500
+        payload = request.json
+        mode = payload.get('mode', 'combined')
+        data = payload.get('data')
+
+        # Validate user ownership of data
+        validate_user_ownership(data)
+        app.logger.info(f"Combined PDF generation: UserID={request.user.get('userId')}")
+        
+        try:
+            # 1. Generate Excel first
+            wb = generate_full_report(data, mode="combined")
+            excel_output = save_to_memory(wb)
             
-    # except Exception as e:
-    #     return "PDF generation failed", 500
-        
-    finally:
-        # 6. Clean up ALL temporary files
-        cleanup_files = []
-        
-        # Add temp Excel file
-        if 'tmp_excel_path' in locals():
-            cleanup_files.append(tmp_excel_path)
-        
-        # Clean up everything
-        for file_path in cleanup_files:
-            try:
-                if os.path.isfile(file_path):
-                    os.unlink(file_path)
-                elif os.path.isdir(file_path):
-                    os.rmdir(file_path)
-            except:
-                pass
-    # except Exception as e:
-    #     app.logger.error(f"Combined PDF generation error: {str(e)}")
-    #     return jsonify({"error": "Combined PDF generation failed"}), 401
+            # 2. Save Excel to temporary file
+            with tempfile.NamedTemporaryFile(suffix='.xlsm', delete=False) as tmp_excel:
+                tmp_excel.write(excel_output.getvalue())
+                tmp_excel_path = tmp_excel.name
+            
+            # 3. Convert to PDF (using temp directory)
+            pdf_data = excel_to_pdf(tmp_excel_path)
+
+            if pdf_data:  # Just check if bytes exist, not os.path.exists()
+                return send_file(
+                    io.BytesIO(pdf_data),  # Use the bytes directly
+                    as_attachment=True,
+                    download_name="Full_Combined_Report.pdf",
+                    mimetype="application/pdf"
+                )
+            else:
+                return "PDF conversion failed", 500
+                
+        except Exception as e:
+            return "PDF generation failed", 500
+            
+        finally:
+            # 6. Clean up ALL temporary files
+            cleanup_files = []
+            
+            # Add temp Excel file
+            if 'tmp_excel_path' in locals():
+                cleanup_files.append(tmp_excel_path)
+            
+            # Clean up everything
+            for file_path in cleanup_files:
+                try:
+                    if os.path.isfile(file_path):
+                        os.unlink(file_path)
+                    elif os.path.isdir(file_path):
+                        os.rmdir(file_path)
+                except:
+                    pass
+    except Exception as e:
+        app.logger.error(f"Combined PDF generation error: {str(e)}")
+        return jsonify({"error": "Combined PDF generation failed"}), 401
 
 if __name__ == "__main__":
     # Note: Using your port 5001 as per your original code
-    app.run(host="0.0.0.0", port=5001, debug=True)
+    app.run(host="0.0.0.0", port=5001, debug=False)
