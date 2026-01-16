@@ -25,4 +25,4 @@ ENV PORT=10000
 EXPOSE 10000
 
 # 7. Start the app using Gunicorn (The professional way to run Flask)
-CMD ["sh", "-c", "redis-server --daemonize yes && gunicorn --bind 0.0.0.0:10000 --timeout 30 --workers 2 app:app"]
+CMD ["sh", "-c", "redis-server --daemonize yes && gunicorn --bind 0.0.0.0:10000 --timeout 120 --workers 2 app:app"]

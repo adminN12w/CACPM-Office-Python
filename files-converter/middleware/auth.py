@@ -96,9 +96,9 @@ def validate_user_ownership(user_data):
 
     # Get authenticated user ID from JWT
     authenticated_user_id = request.user.get("userId")
-    # current_app.logger.info(
-    #     f"🔍 OWNERSHIP CHECK: Authenticated user ID: {authenticated_user_id}"
-    # )
+    current_app.logger.info(
+        f"🔍 OWNERSHIP CHECK: Authenticated user ID: {authenticated_user_id}"
+    )
 
     # Ensure userId in request data matches authenticated user
     if "userId" in user_data and user_data["userId"] != authenticated_user_id:
@@ -107,7 +107,7 @@ def validate_user_ownership(user_data):
         )
         raise Exception("Access denied: Data belongs to different user")
 
-    # current_app.logger.info(
-    #     f"✅ OWNERSHIP VALIDATION PASSED: User {authenticated_user_id} can access this data"
-    # )
+    current_app.logger.info(
+        f"✅ OWNERSHIP VALIDATION PASSED: User {authenticated_user_id} can access this data"
+    )
     return True
