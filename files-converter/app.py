@@ -189,8 +189,17 @@ def generate_car():
 @app.route("/generate-combined", methods=["POST"])
 @authenticate_token
 def generate_combined():
+    # ADD HERE: Initial memory tracking
+    import psutil
+    process = psutil.Process()
+    initial_memory = process.memory_info().rss / 1024 / 1024
+    app.logger.info(f"🚀 Starting combined Excel generation - Initial memory: {initial_memory:.2f} MB")
+
     try:
         data = request.json 
+        # ADD HERE: Input data size
+        input_data_size = len(str(data))
+        app.logger.info(f"📥 Input data size: {input_data_size / 1024:.2f} KB")
 
         # Validate user ownership of data
         validate_user_ownership(data)
@@ -200,13 +209,19 @@ def generate_combined():
         # Use the engine with mode="combined" (keeps both sheets)
         wb = generate_full_report(data, mode="combined")
         output = save_to_memory(wb)
-
+        # ADD HERE: Excel file size
+        excel_size = len(output.getvalue())
+        app.logger.info(f"📊 Combined Excel file size: {excel_size / 1024:.2f} KB ({excel_size:,} bytes)")
+        # ADD HERE: Final memory
+        final_memory = process.memory_info().rss / 1024 / 1024
+        app.logger.info(f"✅ Combined Excel completed - Final memory: {final_memory:.2f} MB (+{final_memory - initial_memory:.2f} MB)")
         return send_file(
             output,
             as_attachment=True,
             download_name="Full_Combined_Report.xlsm",
             mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         )
+
     except Exception as e:
         app.logger.error(f"Combined report generation error: {str(e)}")
         return jsonify({"error": "Combined report generation failed"}), 401
@@ -329,8 +344,14 @@ def generate_reference_pdf():
 
 @app.route("/generate-combined-pdf", methods=["POST"])
 @authenticate_token
-@limiter.limit("5 per minute")
+# @limiter.limit("5 per minute")
 def generate_combined_pdf():
+    # ADD HERE: Initial memory tracking
+    import psutil
+    process = psutil.Process()
+    initial_memory = process.memory_info().rss / 1024 / 1024
+    app.logger.info(f"🚀 Starting PDF generation - Initial memory: {initial_memory:.2f} MB")
+
     try:
         if not request.json:
             return "Invalid JSON format", 400
@@ -343,6 +364,10 @@ def generate_combined_pdf():
         mode = payload.get('mode', 'combined')
         data = payload.get('data')
 
+        # ADD HERE: Input data size
+        input_data_size = len(str(data))
+        app.logger.info(f"📥 Input data size: {input_data_size / 1024:.2f} KB")
+
         # Validate user ownership of data
         validate_user_ownership(data)
         app.logger.info(f"Combined PDF generation: UserID={request.user.get('userId')}")
@@ -351,14 +376,26 @@ def generate_combined_pdf():
             # 1. Generate Excel first
             wb = generate_full_report(data, mode="combined")
             excel_output = save_to_memory(wb)
+
+            # ADD HERE: Excel file size
+            excel_size = len(excel_output.getvalue())
+            app.logger.info(f"📊 Excel file size: {excel_size / 1024:.2f} KB ({excel_size:,} bytes)")
             
             # 2. Save Excel to temporary file
             with tempfile.NamedTemporaryFile(suffix='.xlsm', delete=False) as tmp_excel:
                 tmp_excel.write(excel_output.getvalue())
                 tmp_excel_path = tmp_excel.name
+
+                # ADD HERE: Temp file size
+                temp_file_size = os.path.getsize(tmp_excel_path)
+                app.logger.info(f"💾 Temp file size: {temp_file_size / 1024:.2f} KB ({temp_file_size:,} bytes)")
             
             # 3. Convert to PDF (using temp directory)
             pdf_data = excel_to_pdf(tmp_excel_path)
+            # ADD HERE: PDF size logging
+            if pdf_data:
+                pdf_size = len(pdf_data)
+                app.logger.info(f"📄 Generated PDF size: {pdf_size / 1024:.2f} KB ({pdf_size:,} bytes)")
 
             if pdf_data:  # Just check if bytes exist, not os.path.exists()
                 return send_file(
@@ -367,6 +404,9 @@ def generate_combined_pdf():
                     download_name="Full_Combined_Report.pdf",
                     mimetype="application/pdf"
                 )
+                # ADD HERE: Final memory and timing
+                final_memory = process.memory_info().rss / 1024 / 1024
+                app.logger.info(f"✅ Final memory: {final_memory:.2f} MB (+{final_memory - initial_memory:.2f} MB)")
             else:
                 return "PDF conversion failed", 500
                 
