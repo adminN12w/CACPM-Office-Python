@@ -28,3 +28,4 @@ flask-limiter==3.5.0
 gunicorn==21.2.0
 redis==5.0.1
 psutil==5.9.8
+celery==5.3.6
