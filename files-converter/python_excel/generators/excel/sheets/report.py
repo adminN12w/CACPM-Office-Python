@@ -60,7 +60,7 @@ def _add_logo_to_sheet(ws, logo_data, position, logo_name):
             # 5. Create the Anchor object
             img.anchor = OneCellAnchor(_from=marker, ext=size)
             
-            print(f"🎯 KOICA: Anchored to J1 with {offset_pixels}px offset to hit end of K1")
+            # print(f"🎯 KOICA: Anchored to J1 with {offset_pixels}px offset to hit end of K1")
             
         elif position == "B1":
             # Simple left align
@@ -76,29 +76,48 @@ def _add_logo_to_sheet(ws, logo_data, position, logo_name):
         return False
 
 def fill_report_header(ws, data):
-    print("=== PROCESSING DYNAMIC LOGOS ===")
+    # print("=== PROCESSING DYNAMIC LOGOS ===")
     
-    # Handle dynamic logos from data
     logos = data.get('logos', {})
     cacpm_logo = logos.get('cacpm')
     koica_logo = logos.get('koica')
-    
-    # 1. Clear existing images so we don't stack logos on top of each other
-    if hasattr(ws, '_images') and ws._images:
-        print(f"Removing {len(ws._images)} existing static images...")
-        ws._images.clear()
-    
-    # 2. Add Left Logo (CACPM) - Starts neatly at B1
+
+    # 1. Targeted removal for CACPM (B1)
+    if cacpm_logo and hasattr(ws, '_images'):
+        new_images = []
+        for img in ws._images:
+            try:
+                # Check if it's a string anchor 'B1' OR an object pointing to Col 1 (B)
+                is_b1 = (img.anchor == 'B1') or (hasattr(img.anchor, '_from') and img.anchor._from.col == 1)
+                if not is_b1:
+                    new_images.append(img)
+            except:
+                new_images.append(img) # If check fails, keep it to be safe
+        ws._images = new_images
+
+    # 2. Targeted removal for KOICA (K1)
+    if koica_logo and hasattr(ws, '_images'):
+        new_images = []
+        for img in ws._images:
+            try:
+                # Check for the special string OR an object pointing to Col 10 (K)
+                is_k1 = (img.anchor == 'koica_end_K1') or (hasattr(img.anchor, '_from') and img.anchor._from.col == 10)
+                if not is_k1:
+                    new_images.append(img)
+            except:
+                new_images.append(img)
+        ws._images = new_images
+
+    # 3. Add the logos
     if cacpm_logo:
-        # We pass 'B1' which triggers the simple left-align logic
-        if _add_logo_to_sheet(ws, cacpm_logo, 'B1', "CACPM"):
-            print("✅ Added CACPM logo (Left Aligned B1)")
-    
-    # 3. Add Right Logo (KOICA) - Ends neatly at K1
+        _add_logo_to_sheet(ws, cacpm_logo, 'B1', "CACPM")
+        # if _add_logo_to_sheet(ws, cacpm_logo, 'B1', "CACPM"):
+            # print("✅ Added CACPM logo at B1")
+            
     if koica_logo:
-        # We pass the special key 'koica_end_K1' to trigger the offset math
-        if _add_logo_to_sheet(ws, koica_logo, 'koica_end_K1', "KOICA"):
-            print("✅ Added KOICA logo (Right Aligned K1)")
+        _add_logo_to_sheet(ws, koica_logo, 'koica_end_K1', "KOICA")
+        # if _add_logo_to_sheet(ws, koica_logo, 'koica_end_K1', "KOICA"):
+            # print("✅ Added KOICA logo at K1")
     # We are switching from "B" to "A" because "B" is a read-only MergedCell
     
     # Project Name (B7)

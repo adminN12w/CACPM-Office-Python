@@ -19,9 +19,9 @@ def authenticate_token(f):
             auth_header = request.headers["Authorization"]
             if auth_header.startswith("Bearer "):
                 token = auth_header.split(" ")[1]
-                current_app.logger.info(
-                    f"🔑 AUTH: Token extracted from Authorization header, length: {len(token)}"
-                )
+                # current_app.logger.info(
+                #     f"🔑 AUTH: Token extracted from Authorization header, length: {len(token)}"
+                # )
             else:
                 current_app.logger.error("🚨 AUTH FAILED: Invalid Authorization format")
                 return jsonify({"error": "Invalid authorization format"}), 401
@@ -30,8 +30,8 @@ def authenticate_token(f):
             current_app.logger.error(
                 "🚨 AUTH FAILED: No token found in cookies or headers"
             )
-            current_app.logger.error(f"🚨 AUTH DEBUG: Headers: {dict(request.headers)}")
-            current_app.logger.error(f"🚨 AUTH DEBUG: Cookies: {dict(request.cookies)}")
+            # current_app.logger.error(f"🚨 AUTH DEBUG: Headers: {dict(request.headers)}")
+            # current_app.logger.error(f"🚨 AUTH DEBUG: Cookies: {dict(request.cookies)}")
             return (
                 jsonify({"error": "User not authenticated - Please login again"}),
                 401,
@@ -46,9 +46,9 @@ def authenticate_token(f):
                 )
                 return jsonify({"error": "Server configuration error"}), 500
 
-            current_app.logger.info(
-                f"🔑 AUTH: Attempting to decode JWT with secret length: {len(jwt_secret)}"
-            )
+            # current_app.logger.info(
+            #     f"🔑 AUTH: Attempting to decode JWT with secret length: {len(jwt_secret)}"
+            # )
 
             # Decode and validate token
             decoded = jwt.decode(token, jwt_secret, algorithms=["HS256"])

@@ -118,7 +118,7 @@ def health():
 @app.before_request
 def limit_file_size():
     content_length = request.content_length
-    if content_length and content_length > 10 * 1024 * 1024:  # 10MB limit
+    if content_length and content_length > 60 * 1024 * 1024:  # 60MB limit
         return "File too large", 413
 
 # --- REFACTORED ROUTES ---
@@ -326,4 +326,4 @@ def download_file(file_id, file_type):
 
 if __name__ == "__main__":
     # Note: Using your port 5001 as per your original code
-    app.run(host="0.0.0.0", port=5001, debug=True)
+    app.run(host="0.0.0.0", port=5001, debug=False)
