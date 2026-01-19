@@ -60,7 +60,7 @@ def _add_logo_to_sheet(ws, logo_data, position, logo_name):
             # 5. Create the Anchor object
             img.anchor = OneCellAnchor(_from=marker, ext=size)
             
-            # print(f"🎯 KOICA: Anchored to J1 with {offset_pixels}px offset to hit end of K1")
+            print(f"🎯 KOICA: Anchored to J1 with {offset_pixels}px offset to hit end of K1")
             
         elif position == "B1":
             # Simple left align
@@ -76,7 +76,7 @@ def _add_logo_to_sheet(ws, logo_data, position, logo_name):
         return False
 
 def fill_report_header(ws, data):
-    # print("=== PROCESSING DYNAMIC LOGOS ===")
+    print("=== PROCESSING DYNAMIC LOGOS ===")
     
     logos = data.get('logos', {})
     cacpm_logo = logos.get('cacpm')
@@ -94,30 +94,44 @@ def fill_report_header(ws, data):
             except:
                 new_images.append(img) # If check fails, keep it to be safe
         ws._images = new_images
+        print(f"🗑️ Removed CACPM static logo. Images remaining: {len(new_images)}")
 
     # 2. Targeted removal for KOICA (K1)
     if koica_logo and hasattr(ws, '_images'):
+        print(f"🔍 Before KOICA removal: {len(ws._images)} images")
+        for i, img in enumerate(ws._images):
+            # Safe printing - don't print the anchor object directly
+            anchor_type = type(img.anchor).__name__
+            if hasattr(img.anchor, '_from'):
+                col_val = img.anchor._from.col
+                print(f"  Image {i}: anchor_type={anchor_type}, _from.col={col_val}")
+            else:
+                anchor_str = str(img.anchor) if img.anchor else "None"
+                print(f"  Image {i}: anchor_type={anchor_type}, anchor={anchor_str}")
+        
         new_images = []
         for img in ws._images:
             try:
-                # Check for the special string OR an object pointing to Col 10 (K)
-                is_k1 = (img.anchor == 'koica_end_K1') or (hasattr(img.anchor, '_from') and img.anchor._from.col == 10)
+                # KOICA is at column 8 (I) in your template
+                is_k1 = (img.anchor == 'koica_end_K1') or (hasattr(img.anchor, '_from') and img.anchor._from.col == 8)
                 if not is_k1:
                     new_images.append(img)
             except:
                 new_images.append(img)
         ws._images = new_images
+        print(f"🔍 After KOICA removal: {len(new_images)} images")
 
+    print(f"📊 Starting logo addition. CACPM: {'Yes' if cacpm_logo else 'No'}, KOICA: {'Yes' if koica_logo else 'No'}")
     # 3. Add the logos
     if cacpm_logo:
-        _add_logo_to_sheet(ws, cacpm_logo, 'B1', "CACPM")
-        # if _add_logo_to_sheet(ws, cacpm_logo, 'B1', "CACPM"):
-            # print("✅ Added CACPM logo at B1")
+        # _add_logo_to_sheet(ws, cacpm_logo, 'B1', "CACPM")
+        if _add_logo_to_sheet(ws, cacpm_logo, 'B1', "CACPM"):
+            print("✅ Added CACPM logo at B1")
             
     if koica_logo:
-        _add_logo_to_sheet(ws, koica_logo, 'koica_end_K1', "KOICA")
-        # if _add_logo_to_sheet(ws, koica_logo, 'koica_end_K1', "KOICA"):
-            # print("✅ Added KOICA logo at K1")
+        # _add_logo_to_sheet(ws, koica_logo, 'koica_end_K1', "KOICA")
+        if _add_logo_to_sheet(ws, koica_logo, 'koica_end_K1', "KOICA"):
+            print("✅ Added KOICA logo at K1")
     # We are switching from "B" to "A" because "B" is a read-only MergedCell
     
     # Project Name (B7)
