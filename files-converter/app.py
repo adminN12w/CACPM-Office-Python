@@ -317,13 +317,31 @@ def download_file(file_id, file_type):
     
     extension = ext_map.get(file_type.lower(), "xlsm")
     filename = f"{file_id}.{extension}"
+
+    # Check if the frontend wants a preview or a download
+    # Default to False if the 'preview' param isn't there
+    is_preview = request.args.get('preview', 'false').lower() == 'true'
     
+    # If previewing, we use 'inline'. If downloading, we use 'attachment'
+    disposition = 'inline' if is_preview else 'attachment'
+    
+    # NEW: Get the desired name from a query parameter (e.g. ?name=MyReport)
+    custom_name = request.args.get('name')
+    if custom_name:
+        if not custom_name.lower().endswith(f".{extension}"):
+            download_name = f"{custom_name}.{extension}"
+        else:
+            download_name = custom_name
+    else:
+        download_name = filename
+
     return send_from_directory(
         "exports", 
         filename, 
-        as_attachment=True
+        as_attachment=(not is_preview), # False if previewing
+        download_name=download_name # This tells the browser the real name
     )
 
 if __name__ == "__main__":
     # Note: Using your port 5001 as per your original code
-    app.run(host="0.0.0.0", port=5001, debug=False)
+    app.run(host="0.0.0.0", port=5001, debug=True)

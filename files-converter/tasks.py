@@ -8,6 +8,19 @@ from python_pdf.converter import excel_to_pdf
 # 1. Configuration
 REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379")
 celery_app = Celery('tasks', broker=REDIS_URL, backend=REDIS_URL)
+celery_app.conf.update(
+    task_track_started=True,
+    task_ignore_result=False,
+    result_persistent=False,
+    # If a task takes longer than 5 minutes, kill it
+    task_time_limit = 300 
+    # If a task doesn't respond for 2 minutes, kill it
+    task_soft_time_limit = 120
+    # This ensures your JSON data is sent quickly
+    task_serializer='json',
+    result_serializer='json',
+    accept_content=['json']
+)
 
 @celery_app.task(bind=True)
 def process_full_report_task(self, data, mode, request_id, target_type="excel"):
