@@ -7,7 +7,7 @@ from .car_helpers import (
     force_photo_row_merges, 
     apply_date_joint_style
 )
-from ..report_helpers import safe_merge
+from ..report.report_helpers import safe_merge
 
 def fill_car_sheet(ws, car_data):
     """

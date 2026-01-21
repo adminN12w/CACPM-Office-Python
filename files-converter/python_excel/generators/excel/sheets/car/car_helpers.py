@@ -1,5 +1,5 @@
 from openpyxl.styles import Alignment
-from ..report_helpers import safe_merge
+from ..report.report_helpers import safe_merge
 from openpyxl.styles import Border, Side, Alignment
 
 def force_car_header_merges(ws, start_row):

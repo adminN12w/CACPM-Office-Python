@@ -1,7 +1,7 @@
 import textwrap
 from copy import copy
 from openpyxl.styles import Font, Alignment, PatternFill, Border, Side
-from ...common.helpers import to_num
+from ....common.helpers import to_num
 
 def safe_merge(ws, start_row, start_col, end_row, end_col):
     """Safely merges cells with terminal logging to catch corruption sources."""

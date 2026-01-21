@@ -1,16 +1,16 @@
-from ...excel.templates import copy_row, copy_merged_cells
-from ...common.helpers import write_to_merged_safe
+from ....excel.templates import copy_row, copy_merged_cells
+from ....common.helpers import write_to_merged_safe
 from openpyxl.styles import Alignment
-from ...common.config import (
+from ....common.config import (
     ENTRY_BLOCK_START, 
     ENTRY_BLOCK_END, 
     ENTRY_HEIGHT, 
     DATA_COLUMNS, 
     FOOTER_COLUMNS
 )
-from ..images import process_and_insert_images
+from ...images import process_and_insert_images
 from openpyxl.worksheet.pagebreak import Break
-from .report_helpers import safe_merge
+from ..report.report_helpers import safe_merge
 
 def prepare_entry_block(ws, current_row, template_start, template_end):
     """

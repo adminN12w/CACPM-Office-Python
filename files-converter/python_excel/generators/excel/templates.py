@@ -40,7 +40,7 @@ def copy_row(ws, src_row, tgt_row):
             stgt.protection = sm[5]
 
 
-from .sheets.report_helpers import unmerge_range
+from .sheets.report.report_helpers import unmerge_range
 
 def copy_merged_cells(ws, src_start, src_end, offset):
     """
