@@ -6,7 +6,8 @@ from .sheets.report.report import (
     fill_report_header, 
     fill_report_sheet
 )
-from .sheets.reference.reference import fill_reference_sheet
+from .sheets.hse_reference.hse import fill_hse_sheet
+from .sheets.site_reference.site_ref import fill_site_reference_sheet
 from .sheets.car.car import fill_car_sheet
 import time
 
@@ -35,8 +36,9 @@ def generate_full_report(data, mode="combined"):
     wb = load_workbook(template_stream, keep_vba=True)
     
     ws_report = wb.worksheets[0]
-    ws_ref = wb.worksheets[1]
-    ws_car = wb.worksheets[2]
+    ws_hse = wb.worksheets[1]
+    ws_site = wb.worksheets[2]
+    ws_car = wb.worksheets[3]
 
     # --- REMOVED THE LOOSE CALLS FROM HERE ---
     # We don't call fill_activities etc. here because they are 
@@ -77,9 +79,15 @@ def generate_full_report(data, mode="combined"):
         # print(f"   >> Report Sheet Part took: {(time.perf_counter() - start_report)*1000:.2f}ms")
         
         # start_ref = time.perf_counter()
-        reference_data = data.get('reference', [])
-        fill_reference_sheet(ws_ref, reference_data, data.get("table_title", "PHOTO REFERENCE"))
-        _apply_reference_print_settings(ws_ref)
+        hse_data = data.get('hse', [])
+        fill_hse_sheet(ws_hse, hse_data, data.get("hse_title", "PHOTO REFERENCE"))
+        _apply_print_settings(ws_hse)
+        # print(f"   >> Reference Sheet Part took: {(time.perf_counter() - start_ref)*1000:.2f}ms")
+
+        # start_ref = time.perf_counter()
+        site_ref_data = data.get('site_ref', [])
+        fill_site_reference_sheet(ws_site, site_ref_data, data.get("site_title", "PHOTO REFERENCE"))
+        _apply_print_settings(ws_site)
         # print(f"   >> Reference Sheet Part took: {(time.perf_counter() - start_ref)*1000:.2f}ms")
 
         fill_car_sheet(ws_car, data)
@@ -90,7 +98,7 @@ def generate_full_report(data, mode="combined"):
 
     return wb
 
-def _apply_reference_print_settings(ws):
+def _apply_print_settings(ws):
     """
     Ensures the Reference sheet fits perfectly on paper/PDF.
     """

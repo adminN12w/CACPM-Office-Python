@@ -52,12 +52,12 @@ def write_footers(ws, row, entry, footer_columns):
             # Using the common helper to ensure we don't break merged cells
             write_to_merged_safe(ws, row, footer_columns[idx], text)
 
-def fill_reference_sheet(ws, reference_entries, table_title="PHOTO REFERENCE"):
+def fill_hse_sheet(ws, reference_entries, hse_title="PHOTO REFERENCE"):
 
-    """Fill the reference sheet with reference sections"""
+    """Fill the HSE sheet with HSE sections"""
 
     # 1. Header setup
-    write_to_merged_safe(ws, 3, 2, f"◙ {table_title}")
+    write_to_merged_safe(ws, 3, 2, f"◙ {hse_title}")
     ws.cell(row=3, column=1).alignment = Alignment(horizontal='center', vertical='center')
 
     current_row = ENTRY_BLOCK_START # Row 6
