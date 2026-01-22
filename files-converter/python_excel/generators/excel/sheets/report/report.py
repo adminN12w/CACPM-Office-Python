@@ -218,11 +218,14 @@ def fill_activities(ws, data, start_row=11): # Use start_row
 
 def fill_team_tables(ws, data, start_row): 
     mgmt_team = data.get('managementTeam', [])
-    work_team = data.get('workingTeam', [])
+    work_team_interior = data.get('workingTeamInterior', [])
+    work_team_mep = data.get('workingTeamMEP', [])
     
     # CAPACITY: Your template has 6 rows (25-30)
     base_rows = 6
-    data_length = max(len(mgmt_team), len(work_team))
+    # Calculate needed_rows based on management vs (interior + mep + 1 for header)
+    work_team_total = len(work_team_interior) + len(work_team_mep) + 1  # +1 for MEP header
+    data_length = max(len(mgmt_team), work_team_total)
     
     # --- STEP 1: CONDITIONAL INSERTION (NO HELPER) ---
     # Only insert if data exceeds the 6 pre-built rows
@@ -237,9 +240,9 @@ def fill_team_tables(ws, data, start_row):
 
     # --- STEP 1.5: DEFINE HEADER ROWS RELATIVELY ---
     # Based on your template: 
-    # If data starts at 25, then 24 is SubHeader, 23 is TeamLabel, 22 is MainTitle
-    col_header_row = start_row - 1     # Row 24
-    team_label_row = start_row - 2     # Row 23
+    # If data starts at 25, then 24 is TeamLabel, 23 is ColHeader, 22 is MainTitle
+    col_header_row = start_row - 2     # Row 23
+    team_label_row = start_row - 1     # Row 24
     header_title_row = start_row - 3   # Row 22
 
     # 1. THE NUCLEAR UNMERGE (Keep this - it's good practice)
@@ -262,7 +265,7 @@ def fill_team_tables(ws, data, start_row):
         cell.alignment = Alignment(horizontal='center', vertical='center')
     
     ws.cell(row=team_label_row, column=2).value = "Site Management Team"
-    ws.cell(row=team_label_row, column=7).value = "Site Working Team"
+    ws.cell(row=team_label_row, column=7).value = "Site Working Team (Interior)"
     safe_merge(ws, team_label_row, 2, team_label_row, 6)
     safe_merge(ws, team_label_row, 7, team_label_row, 11)
 
@@ -320,10 +323,25 @@ def fill_team_tables(ws, data, start_row):
         ws.row_dimensions[r].height = 18 
 
         mgmt = mgmt_team[i] if i < len(mgmt_team) else {}
-        work = work_team[i] if i < len(work_team) else {}
-
+        
+        # HYBRID ROW LOGIC: Check for row 28 (MEP header)
+        mep_header_row = start_row + 3  # Row 28 when start_row is 25
+        if r == mep_header_row:
+            # Left side: Continue with management team data
+            work = {}  # No working team data on MEP header row
+            work_has = False
+        else:
+            # Determine which working team data to use
+            if r < mep_header_row:
+                # Interior team (rows before MEP header)
+                work_idx = r - start_row
+                work = work_team_interior[work_idx] if work_idx < len(work_team_interior) else {}
+            else:
+                # MEP team (rows after MEP header)
+                work_idx = r - mep_header_row - 1  # Skip the MEP header row
+                work = work_team_mep[work_idx] if work_idx < len(work_team_mep) else {}
+        
         # 1. STYLE CLONING & BORDER ENFORCEMENT (fast)
-        # Avoid copying styles for empty sides to save expensive style assignments
         mgmt_has = bool(mgmt.get('description', ''))
         work_has = bool(work.get('description', ''))
 
@@ -345,13 +363,28 @@ def fill_team_tables(ws, data, start_row):
         # 2. MERGES (Description B:C and G:H)
         unmerge_rows(ws, [r])
         
-        
         safe_merge(ws, r, 2, r, 3) # Description B:C
-        safe_merge(ws, r, 7, r, 8) # Description G:H
+        
+        # Handle MEP header row differently
+        if r == mep_header_row:
+            # Merge entire right side for MEP header
+            safe_merge(ws, r, 7, r, 11) # G:K for MEP header
+        else:
+            # Normal description merge for data rows
+            safe_merge(ws, r, 7, r, 8) # Description G:H
 
         # 3. FILL DATA & ALIGNMENT
         fill_team_data_row(ws, r, mgmt, start_col=2, prev_col=4, today_col=5, accum_col=6)
-        fill_team_data_row(ws, r, work, start_col=7, prev_col=9, today_col=10, accum_col=11)
+
+        if r == mep_header_row:
+            # Fill MEP header
+            mep_cell = ws.cell(row=r, column=7)
+            mep_cell.value = "SITE WORKING TEAM (MEP)"
+            mep_cell.font = Font(name="Arial", size=10, bold=True)
+            mep_cell.alignment = Alignment(horizontal='center', vertical='center')
+        else:
+            # Fill normal working team data
+            fill_team_data_row(ws, r, work, start_col=7, prev_col=9, today_col=10, accum_col=11)
 
         # 5. APPLY NUMBER FORMATTING & CENTER ALIGN FOR NUMBERS
         for col_idx in [4, 5, 6, 9, 10, 11]:
