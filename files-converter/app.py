@@ -33,6 +33,7 @@ app = Flask(__name__)
 CORS(
     app,
     origins=[
+        "https://daily-report-frontend.onrender.com",
         "http://localhost:8080",  # Vite dev server
         "http://localhost:3000",  # React dev server
         "http://localhost:5173",  # Vite default
@@ -329,7 +330,7 @@ def generate_reference_pdf():
 
 @app.route("/generate-combined-pdf", methods=["POST"])
 @authenticate_token
-@limiter.limit("5 per minute")
+# @limiter.limit("5 per minute")
 def generate_combined_pdf():
     try:
         if not request.json:

@@ -11,3 +11,5 @@ performance/*.prof
 
 # Local editor files
 .vscode/
+
+.env
