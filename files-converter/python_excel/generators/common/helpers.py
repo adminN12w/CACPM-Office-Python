@@ -22,13 +22,29 @@ def write_to_merged_safe(ws, row, col, value):
 
 def get_image_from_path(file_path):
     """
-    New helper: Reads an image from a local path if Node.js 
-    saves the file to a 'uploads' folder first.
+    Reads an image from a local path or HTTP(S) URL.
+    Supports the new flow where files may be served directly
+    from an API instead of a local 'uploads' folder.
     """
-    if not file_path or not os.path.exists(file_path):
+    if not file_path:
         return None
-    with open(file_path, 'rb') as f:
-        return f.read()
+
+    # Remote URL
+    if isinstance(file_path, str) and file_path.startswith(("http://", "https://")):
+        try:
+            import urllib.request
+
+            with urllib.request.urlopen(file_path) as response:
+                return response.read()
+        except Exception:
+            return None
+
+    # Local file
+    if os.path.exists(file_path):
+        with open(file_path, 'rb') as f:
+            return f.read()
+
+    return None
 
 def to_num(value):
     """
