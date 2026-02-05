@@ -454,8 +454,8 @@ def fill_material_machinery_tables(ws, data, start_row):
     sub_header_row = start_row + 1
     data_start_row = start_row + 2 
     
-    PRE_BUILT_CAPACITY = 41 
-    footer_original_row = start_row + 2 + PRE_BUILT_CAPACITY # This is 75 in template
+    PRE_BUILT_CAPACITY = 17
+    footer_original_row = start_row + 2 + PRE_BUILT_CAPACITY # This is 51 in template
     
     data_length = max(len(materials), len(machinery))
 

@@ -330,7 +330,7 @@ def generate_reference_pdf():
 
 @app.route("/generate-combined-pdf", methods=["POST"])
 @authenticate_token
-# @limiter.limit("5 per minute")
+@limiter.limit("5 per minute")
 def generate_combined_pdf():
     try:
         if not request.json:
