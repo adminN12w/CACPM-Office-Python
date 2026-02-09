@@ -20,6 +20,7 @@ from io import BytesIO
 from openpyxl.drawing.image import Image
 from openpyxl.drawing.spreadsheet_drawing import AnchorMarker, OneCellAnchor, XDRPositiveSize2D
 from openpyxl.utils.units import pixels_to_EMU
+from openpyxl.cell.cell import Cell
 
 def _add_logo_to_sheet(ws, logo_data, position, logo_name):
     """Helper function to add logo to worksheet"""
@@ -173,8 +174,8 @@ def fill_activities(ws, data, start_row=11): # Use start_row
     count_today = get_wrap_count(data.get('activityToday', ''), width=width_limit)
     count_next = get_wrap_count(data.get('workPlanNextDay', ''), width=width_limit)
 
-    # Template capacity is 10 rows (Rows 12 to 21)
-    CAPACITY = 10
+    # Template capacity is 10 rows (Rows 12 to 13)
+    CAPACITY = 2
     needed_rows = max(CAPACITY, count_today, count_next)
     shift = max(0, needed_rows - CAPACITY)
 
@@ -223,10 +224,14 @@ def fill_team_tables(ws, data, start_row):
     
     # CAPACITY: Your template has 6 rows (25-30)
     base_rows = 6
-    # Calculate needed_rows based on management vs (interior + mep + 1 for header)
-    work_team_total = len(work_team_interior) + len(work_team_mep) + 1  # +1 for MEP header
-    data_length = max(len(mgmt_team), work_team_total)
-    
+    # The left side needs: Max(Default 3 slots, Actual Mgmt count) + 1 (Header) + len(mep)
+    mgmt_slots = max(3, len(mgmt_team)) 
+    left_side_total = mgmt_slots + 1 + len(work_team_mep)
+    right_side_total = len(work_team_interior)
+
+    data_length = max(left_side_total, right_side_total)
+    # This ensures that if mgmt_team is 4, data_length increases and shift triggers.
+
     # --- STEP 1: CONDITIONAL INSERTION (NO HELPER) ---
     # Only insert if data exceeds the 6 pre-built rows
     if data_length > base_rows:
@@ -321,25 +326,42 @@ def fill_team_tables(ws, data, start_row):
     for i in range(needed_rows):
         r = start_row + i
         ws.row_dimensions[r].height = 18 
-
-        mgmt = mgmt_team[i] if i < len(mgmt_team) else {}
         
+        # 1. THE CLEANER: 
+        # Before we do ANYTHING, we check if this row has any merges 
+        # inherited from the template's old 'Hybrid' or 'Total' rows.
+        for merged_range in list(ws.merged_cells.ranges):
+            if r >= merged_range.min_row and r <= merged_range.max_row:
+                try:
+                    ws.unmerge_cells(str(merged_range))
+                except KeyError:
+                    # This happens if Openpyxl already cleared the cell 
+                    # from its internal map during a previous unmerge.
+                    pass
+
         # HYBRID ROW LOGIC: Check for row 28 (MEP header)
-        mep_header_row = start_row + 3  # Row 28 when start_row is 25
-        if r == mep_header_row:
-            # Left side: Continue with management team data
-            work = {}  # No working team data on MEP header row
-            work_has = False
+        # MEP Header is at Row 28 (start+3) OR immediately after Mgmt, whichever is lower
+        mep_header_row = start_row + max(3, len(mgmt_team))
+        if r < mep_header_row:
+            # Management data (rows 1-3)
+            mgmt_idx = r - start_row
+            mgmt = mgmt_team[mgmt_idx] if mgmt_idx < len(mgmt_team) else {}
+            work_idx = r - start_row
+            work = work_team_interior[work_idx] if work_idx < len(work_team_interior) else {}
+        elif r == mep_header_row:
+            # MEP header row
+            mgmt = {}  # No management data
+            work_idx = r - start_row
+            work = work_team_interior[work_idx] if work_idx < len(work_team_interior) else {}
         else:
-            # Determine which working team data to use
-            if r < mep_header_row:
-                # Interior team (rows before MEP header)
-                work_idx = r - start_row
-                work = work_team_interior[work_idx] if work_idx < len(work_team_interior) else {}
-            else:
-                # MEP team (rows after MEP header)
-                work_idx = r - mep_header_row - 1  # Skip the MEP header row
-                work = work_team_mep[work_idx] if work_idx < len(work_team_mep) else {}
+            # --- 1. Pull from the MEP list, NOT the Management list ---
+            # r - mep_header_row - 1 resets the index to 0 for the first row after the header
+            mep_idx = r - mep_header_row - 1 
+            mgmt = work_team_mep[mep_idx] if mep_idx < len(work_team_mep) else {}
+            
+            # --- 2. Interior continues its separate count ---
+            work_idx = r - start_row
+            work = work_team_interior[work_idx] if work_idx < len(work_team_interior) else {}
         
         # 1. STYLE CLONING & BORDER ENFORCEMENT (fast)
         mgmt_has = bool(mgmt.get('description', ''))
@@ -360,34 +382,52 @@ def fill_team_tables(ws, data, start_row):
             # Borders still applied to every cell for consistent grid
             target_cell.border = standard_border
 
-        # 2. MERGES (Description B:C and G:H)
+        # --- 2. THE CLEANER ---
+        # Nukes any ghost merges from the template (Total rows, etc.)
+        for merged_range in list(ws.merged_cells.ranges):
+            if r >= merged_range.min_row and r <= merged_range.max_row:
+                ws.unmerge_cells(str(merged_range))
+        
+        # Standard row-level unmerge for safety
         unmerge_rows(ws, [r])
-        
-        safe_merge(ws, r, 2, r, 3) # Description B:C
-        
-        # Handle MEP header row differently
-        if r == mep_header_row:
-            # Merge entire right side for MEP header
-            safe_merge(ws, r, 7, r, 11) # G:K for MEP header
-        else:
-            # Normal description merge for data rows
-            safe_merge(ws, r, 7, r, 8) # Description G:H
 
-        # 3. FILL DATA & ALIGNMENT
-        fill_team_data_row(ws, r, mgmt, start_col=2, prev_col=4, today_col=5, accum_col=6)
-
+        # --- 3. RENDER BRANCH ---
         if r == mep_header_row:
-            # Fill MEP header
-            mep_cell = ws.cell(row=r, column=7)
-            mep_cell.value = "SITE WORKING TEAM (MEP)"
+            # MEP HEADER MODE (The "Hybrid" Row)
+            
+            # Left Side (B:F): One big header title
+            mep_cell = ws.cell(row=r, column=2)
+            mep_cell.value = "Site Working Team (MEP)"
             mep_cell.font = Font(name="Arial", size=10, bold=True)
             mep_cell.alignment = Alignment(horizontal='center', vertical='center')
-        else:
-            # Fill normal working team data
+            safe_merge(ws, r, 2, r, 6) # Merge B:F
+            
+            # Right Side (G:K): Normal Interior worker data
             fill_team_data_row(ws, r, work, start_col=7, prev_col=9, today_col=10, accum_col=11)
+            safe_merge(ws, r, 7, r, 8) # Merge G:H for description
+            
+        else:
+            # --- NORMAL DATA MODE ---
+            
+            # THE "GHOST BUSTER": Force-convert MergedCells to standard Cells
+            # We do this for the columns fill_team_data_row is about to touch
+            for col_idx in [2, 4, 5, 6, 7, 9, 10, 11]:
+                c = ws.cell(row=r, column=col_idx)
+                if not isinstance(c, Cell): # If it's a MergedCell or weird type
+                    # This is a hack that forces Openpyxl to replace the object
+                    ws._cells[(r, col_idx)] = Cell(ws, row=r, column=col_idx)
+            
+            # Now it is GUARANTEED safe to call these
+            fill_team_data_row(ws, r, mgmt, start_col=2, prev_col=4, today_col=5, accum_col=6)
+            safe_merge(ws, r, 2, r, 3) 
+            
+            fill_team_data_row(ws, r, work, start_col=7, prev_col=9, today_col=10, accum_col=11)
+            safe_merge(ws, r, 7, r, 8)
 
-        # 5. APPLY NUMBER FORMATTING & CENTER ALIGN FOR NUMBERS
-        for col_idx in [4, 5, 6, 9, 10, 11]:
+        # --- 4. SELECTIVE FORMATTING ---
+        # We skip columns 4, 5, 6 on the header row because they are hidden under the B:F merge
+        target_cols = [9, 10, 11] if r == mep_header_row else [4, 5, 6, 9, 10, 11]
+        for col_idx in target_cols:
             apply_number_format(ws.cell(row=r, column=col_idx))
 
     # 3. TOTAL ROW LOGIC
@@ -402,7 +442,7 @@ def fill_team_tables(ws, data, start_row):
     unmerge_rows(ws, [total_row_idx])
 
     # --- STEP B: STYLE INDIVIDUAL CELLS (CRASH-PROOF VERSION) ---
-    from openpyxl.cell.cell import MergedCell, Cell
+    from openpyxl.cell.cell import MergedCell
 
     for col in range(2, 12):
         # 1. Get the cell coordinate (e.g., "B31")
@@ -660,10 +700,10 @@ def fill_report_sheet(ws, data):
     
     # 3. Fill Team Tables
     # Originally started at 25. Now starts at 25 + however much activities grew.
-    team_start = 25 + act_shift
+    team_start = 17 + act_shift
     team_shift = fill_team_tables(ws, data, start_row=team_start)
     
     # 4. Fill Materials/Machinery
     # Originally started at 32. Now starts at 32 + BOTH previous shifts.
-    mat_start = 32 + act_shift + team_shift
+    mat_start = 24 + act_shift + team_shift
     fill_material_machinery_tables(ws, data, start_row=mat_start)

@@ -120,8 +120,11 @@ def apply_standard_cell_style(cell, font_size=10, bold=False, center=True, white
 
 def apply_number_format(cell, format_string='#,##0;(#,##0);"-"'):
     """Apply number formatting with center alignment"""
-    cell.number_format = format_string
-    cell.alignment = Alignment(horizontal='center', vertical='center')
+    if cell.value is None or cell.value == "":
+        cell.number_format = 'General' # Keeps it totally invisible
+    else:
+        cell.number_format = format_string
+        cell.alignment = Alignment(horizontal='center', vertical='center')
 
 def fill_team_data_row(ws, row_idx, team_data, start_col, prev_col, today_col, accum_col):
     """Fill data for a single team row - Smart Version"""
