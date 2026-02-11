@@ -13,3 +13,6 @@ performance/*.prof
 .vscode/
 
 .env
+
+template - Copy.xlsm
+template-og.xlsm

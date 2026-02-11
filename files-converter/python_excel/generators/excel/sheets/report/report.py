@@ -148,6 +148,18 @@ def fill_report_header(ws, data):
     temp_pm = f"{data.get('tempPM')}°C" if data.get('tempPM') else ""
     ws["B9"].value = f"Temperature  : AM {temp_am}    |  PM {temp_pm}"
 
+    # Location (K7)
+    location = data.get('location', '')
+    if location:
+        ws["B10"].value = f"Location : {location}"
+        ws["B10"].alignment = Alignment(horizontal='left', vertical='center')
+    
+    # Created By (K8)  
+    created_by = data.get('createdBy', '')
+    if created_by:
+        ws["K8"].value = f"Created By : {created_by}"
+        ws["K8"].alignment = Alignment(horizontal='right', vertical='center')
+
     # Date (I9) - Usually not merged with H, so I9 should be fine
     report_date = data.get('reportDate')
     if report_date:
@@ -196,7 +208,7 @@ def fill_activities(ws, data, start_row=11): # Use start_row
 
     # 2. Setup styles once
     std_border = create_standard_border()
-    std_alignment = Alignment(horizontal='left', vertical='top', wrap_text=False, indent=1)
+    std_alignment = Alignment(horizontal='left', vertical='center', wrap_text=False, indent=1)
     std_font = Font(name="Arial", size=10)
 
     for i in range(needed_rows):
@@ -256,7 +268,7 @@ def fill_team_tables(ws, data, start_row):
     # 2. STYLE THE MAIN TITLE (2. MANPOWER / TEAM)
     # Applying White Text and a Dark Fill for visibility
     title_cell = ws.cell(row=header_title_row, column=2)
-    title_cell.value = "Resources Employed"
+    title_cell.value = "Manpower"
     title_cell.font = Font(name="Arial", size=10, bold=True, color="FFFFFF") 
     title_cell.fill = PatternFill(start_color="657C9C", end_color="657C9C", fill_type="solid")
     title_cell.alignment = Alignment(horizontal='center', vertical='center')
@@ -269,8 +281,8 @@ def fill_team_tables(ws, data, start_row):
         cell.font = Font(name="Arial", size=10, bold=True)
         cell.alignment = Alignment(horizontal='center', vertical='center')
     
-    ws.cell(row=team_label_row, column=2).value = "Site Management Team"
-    ws.cell(row=team_label_row, column=7).value = "Site Working Team (Interior)"
+    ws.cell(row=team_label_row, column=2).value = "Management Team"
+    ws.cell(row=team_label_row, column=7).value = "Site Team"
     safe_merge(ws, team_label_row, 2, team_label_row, 6)
     safe_merge(ws, team_label_row, 7, team_label_row, 11)
 
@@ -397,7 +409,7 @@ def fill_team_tables(ws, data, start_row):
             
             # Left Side (B:F): One big header title
             mep_cell = ws.cell(row=r, column=2)
-            mep_cell.value = "Site Working Team (MEP)"
+            mep_cell.value = "MEP Team"
             mep_cell.font = Font(name="Arial", size=10, bold=True)
             mep_cell.alignment = Alignment(horizontal='center', vertical='center')
             safe_merge(ws, r, 2, r, 6) # Merge B:F
@@ -543,10 +555,10 @@ def fill_material_machinery_tables(ws, data, start_row):
 
     # Merge the Top Header into two blocks
     safe_merge(ws, header_row, 2, header_row, 6)
-    ws.cell(row=header_row, column=2).value = "Materials Deliveries"
+    ws.cell(row=header_row, column=2).value = "Materials"
     
     safe_merge(ws, header_row, 7, header_row, 11)
-    ws.cell(row=header_row, column=7).value = "Machinery & Equipment"
+    ws.cell(row=header_row, column=7).value = "Equipment"
 
     # --- 3. STYLE THE LABEL ROW (Row 2 - White BG, Black Text) ---
     ws.row_dimensions[sub_header_row].height = 20
@@ -633,25 +645,25 @@ def fill_material_machinery_tables(ws, data, start_row):
         cell.border = thin_border
         
         # --- LEFT SIDE (Materials) ---
-        if col == 2:
-            cell.value = "TOTAL"
-            cell.alignment = left_align_total
-            # Merge Description and Unit for the label
-            safe_merge(ws, total_r, 2, total_r, 3) 
+        # if col == 2:
+        #     cell.value = "TOTAL"
+        #     cell.alignment = left_align_total
+        #     # Merge Description and Unit for the label
+        #     safe_merge(ws, total_r, 2, total_r, 3) 
         
         # --- RIGHT SIDE (Machinery) ---
-        elif col == 7:
+        if col == 7:
             cell.value = "TOTAL"
             cell.alignment = left_align_total
             # Merge Description and Unit for the label
             safe_merge(ws, total_r, 7, total_r, 8)
 
         # --- NUMBER COLUMNS ---
-        elif col in [4, 5, 6, 9, 10, 11]:
+        elif col in [9, 10, 11]:
             cell.alignment = Alignment(horizontal='center', vertical='center')
             cell.number_format = dash_num_format
             
-            col_map = {4:'D', 5:'E', 6:'F', 9:'I', 10:'J', 11:'K'}
+            col_map = {9:'I', 10:'J', 11:'K'}
             L = col_map[col]
             cell.value = f"=SUM({L}{data_start_row}:{L}{total_r - 1})"
         
