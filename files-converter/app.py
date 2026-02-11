@@ -33,7 +33,7 @@ app = Flask(__name__)
 CORS(
     app,
     origins=[
-        "https://daily-report-frontend.onrender.com",
+        "https://daily-report-frontend.officemuckup.com",  # Production frontend URL
         "http://localhost:8080",  # Vite dev server
         "http://localhost:3000",  # React dev server
         "http://localhost:5173",  # Vite default
