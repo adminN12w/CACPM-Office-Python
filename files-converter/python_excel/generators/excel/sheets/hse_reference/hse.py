@@ -53,46 +53,46 @@ def write_footers(ws, row, entry, footer_columns):
             write_to_merged_safe(ws, row, footer_columns[idx], text)
 
 def fill_hse_sheet(ws, reference_entries, hse_title="PHOTO REFERENCE"):
-
-    """Fill the HSE sheet with HSE sections"""
-
-    # 1. Header setup
+    # 1. Header setup (Rows 1-3)
     write_to_merged_safe(ws, 3, 2, f"◙ {hse_title}")
     ws.cell(row=3, column=1).alignment = Alignment(horizontal='center', vertical='center')
 
-    current_row = ENTRY_BLOCK_START - 1 # Row 5 instead 6
+    current_row = ENTRY_BLOCK_START - 1 # Start at Row 5
     last_section = None
     image_cache = {}
     entries_on_current_page = 0 
 
     for entry in reference_entries:
         current_section = entry.get("section_title")
+        section_changed = (current_section and current_section != last_section)
 
-        # --- CHANGE 1: SECTION HEADER LOGIC ---
-        if current_section and current_section != last_section:
-            # If we reached 4 entries, break BEFORE printing the next Section Title
-            if entries_on_current_page >= 4 and last_section is not None:
-                ws.row_breaks.append(Break(id=current_row - 1))
-                entries_on_current_page = 0 
+        # --- REFACTORED BREAK & HEADER LOGIC ---
+        
+        # A. Check for Page Break
+        # Trigger if page is full OR if section changed and page is nearly full
+        if entries_on_current_page >= 4:
+            ws.row_breaks.append(Break(id=current_row - 1))
+            entries_on_current_page = 0
+            # If the page broke but section DIDN'T change, we need to re-print the current header
+            if not section_changed and last_section is not None:
+                copy_row(ws, 4, current_row)
+                copy_merged_cells(ws, 4, 4, current_row - 4)
+                write_to_merged_safe(ws, current_row, 2, f"{current_section} (Continued)")
+                current_row += 1
 
+        # B. Handle New Section Header
+        if section_changed:
             if last_section is not None:
-                # CHANGE: Template row is now 4 (was 5)
                 copy_row(ws, 4, current_row)
                 copy_merged_cells(ws, 4, 4, current_row - 4)
                 write_to_merged_safe(ws, current_row, 2, current_section)
                 current_row += 1 
             else:
-                # First section of the whole document
-                # CHANGE: First section row is now 4 (was 5)
+                # First section of the document (Row 4)
                 write_to_merged_safe(ws, 4, 2, current_section)
+                # We don't increment current_row here because Entry 1 starts at Row 5
             
             last_section = current_section
-
-        # --- CHANGE 2: ENTRY BREAK LOGIC ---
-        # If an entry (not a section title) is about to be the 5th item, break first
-        if entries_on_current_page >= 4:
-            ws.row_breaks.append(Break(id=current_row - 1))
-            entries_on_current_page = 0
 
         # 4. IMAGE BLOCK LOGIC (Remains the same)
         prepare_entry_block(ws, current_row, ENTRY_BLOCK_START - 1, ENTRY_BLOCK_END - 1) # CHANGE: Update template indices to 5-8 (was 6-9)

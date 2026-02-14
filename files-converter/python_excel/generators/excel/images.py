@@ -50,7 +50,7 @@ def _rasterize_image_bytes(img_bytes, filename_hint=None):
                 pass
         raise
 
-def process_and_insert_images(ws, entry, image_cache, image_row, data_columns):
+def process_and_insert_images(ws, entry, image_cache, image_row, data_columns, width_inch=4.93, height_inch=3.7):
     """
     Revised to work with both file paths (Node.js style) and streams.
     Note: 'files' argument removed, assuming image_cache or paths within 'entry'.
@@ -101,9 +101,9 @@ def process_and_insert_images(ws, entry, image_cache, image_row, data_columns):
         _from = AnchorMarker(col=col_start, colOff=0, row=row_start, rowOff=0)
         _to = AnchorMarker(
             col=col_start,
-            colOff=int(4.93 * 914400),  # Your template width
+            colOff=int(width_inch * 914400),  # Your template width
             row=row_start,
-            rowOff=int(3.7 * 914400)    # Your template height
+            rowOff=int(height_inch * 914400)    # Your template height
         )
 
         anchor = TwoCellAnchor(editAs='oneCell')

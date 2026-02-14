@@ -8,6 +8,7 @@ from .car_helpers import (
     apply_date_joint_style
 )
 from ..report.report_helpers import safe_merge
+from openpyxl.worksheet.pagebreak import Break
 
 def fill_car_sheet(ws, car_data):
     """
@@ -29,6 +30,18 @@ def fill_car_sheet(ws, car_data):
     image_cache = {}
 
     for i, group in enumerate(photo_groups):
+        # --- ADDED: PAGE BREAK LOGIC ---
+        # If we have finished 4, 8, 12 blocks, insert a break
+        if i > 0 and i % 4 == 0:
+            # We break at the row just before the new block starts
+            ws.row_breaks.append(Break(id=current_row - 1))
+            
+            # OPTIONAL: If you want the "PHOTOS OF CAR" title to repeat 
+            # on the new page, you'd re-run the header logic here:
+            # safe_merge(ws, current_row, 1, current_row, 6)
+            # write_to_merged_safe(ws, current_row, 1, "PHOTOS OF CAR")
+            # current_row += 1
+
         # 2. Stamp Photo Block (Rows 4-8 from Template)
         # We copy if i > 0 because Row 4-8 already exists in the template
         if i > 0:
@@ -54,7 +67,7 @@ def fill_car_sheet(ws, car_data):
         
         if len(images) > 0:
             # Insert first image into Column B
-            process_and_insert_images(ws, {"images": [images[0]]}, image_cache, current_row + 2, [2])
+            process_and_insert_images(ws, {"images": [images[0]]}, image_cache, current_row + 2, [2], width_inch=4.93, height_inch=3.49)
 
         # --- Row 5 & 6: Slot 2 - RIGHT (Col E / 5) ---
         # Only fill if the second data point exists in the arrays
@@ -63,7 +76,7 @@ def fill_car_sheet(ws, car_data):
                 ws.cell(row=current_row + 1, column=5).value = footers[1]
             
             # Insert second image into Column E
-            process_and_insert_images(ws, {"images": [images[1]]}, image_cache, current_row + 2, [5])
+            process_and_insert_images(ws, {"images": [images[1]]}, image_cache, current_row + 2, [5], width_inch=4.93, height_inch=3.49)
 
         # Force the structural footer merges for the current block
         footer_row = current_row + 4
@@ -75,5 +88,8 @@ def fill_car_sheet(ws, car_data):
 
         # 4. Move cursor to the start of the next 5-row block
         current_row += 5 
+
+    # Final Setup
+    ws.print_title_rows = '1:3'
 
     return current_row

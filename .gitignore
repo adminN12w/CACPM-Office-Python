@@ -14,5 +14,5 @@ performance/*.prof
 
 .env
 
-template - Copy.xlsm
+template-og-v2.xlsm
 template-og.xlsm

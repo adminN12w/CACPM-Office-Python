@@ -81,13 +81,13 @@ def generate_full_report(data, mode="combined"):
         # start_ref = time.perf_counter()
         hse_data = data.get('hse', [])
         fill_hse_sheet(ws_hse, hse_data, data.get("hse_title", "PHOTO REFERENCE"))
-        _apply_print_settings(ws_hse)
+        _apply_print_settings(ws_hse, 1, 3)
         # print(f"   >> Reference Sheet Part took: {(time.perf_counter() - start_ref)*1000:.2f}ms")
 
         # start_ref = time.perf_counter()
         site_ref_data = data.get('site_ref', [])
         fill_site_reference_sheet(ws_site, site_ref_data, data.get("site_title", "PHOTO REFERENCE"))
-        _apply_print_settings(ws_site)
+        _apply_print_settings(ws_site, 1, 4)
         # print(f"   >> Reference Sheet Part took: {(time.perf_counter() - start_ref)*1000:.2f}ms")
 
         fill_car_sheet(ws_car, data)
@@ -98,7 +98,7 @@ def generate_full_report(data, mode="combined"):
 
     return wb
 
-def _apply_print_settings(ws):
+def _apply_print_settings(ws, row_start=1, row_end=3):
     """
     Ensures the Reference sheet fits perfectly on paper/PDF.
     """
@@ -117,8 +117,8 @@ def _apply_print_settings(ws):
     ws.page_setup.orientation = ws.ORIENTATION_PORTRAIT
     ws.page_setup.paperSize = ws.PAPERSIZE_A4
     
-    # 5. Repeating Header (Rows 1-4)
-    ws.print_title_rows = '1:4'
+    # 5. Repeating Header (Rows 1-3)
+    ws.print_title_rows = f"{row_start}:{row_end}"
     
     # 6. Center on page horizontally
     ws.page_setup.horizontalCentered = True
