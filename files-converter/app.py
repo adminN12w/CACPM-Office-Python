@@ -11,11 +11,11 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # 1. Import the Engine and the Writer
-from python_excel.generators.excel.engine import generate_full_report
-from python_excel.generators.excel.writer import save_to_memory
+from daily_report.python_excel.generators.excel.engine import generate_full_report
+from daily_report.python_excel.generators.excel.writer import save_to_memory
 
 # Add this import at the top
-from python_pdf.converter import excel_to_pdf
+from daily_report.python_pdf.converter import excel_to_pdf
 import tempfile  # For temporary file handling
 
 # Import authentication middleware
