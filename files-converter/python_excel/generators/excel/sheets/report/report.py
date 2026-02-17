@@ -13,117 +13,40 @@ from .report_helpers import (
     apply_borders_to_range,
     fill_material_machinery_data_row,
     style_footer_row,
-    safe_merge
+    safe_merge,
+    _add_logo_to_sheet,
+    remove_static_logo,
+    set_conditional_cell,
+    insert_dynamic_rows,
+    style_activity_row,
+    merge_activity_columns,
+    ensure_standard_cell,
+    style_label_row,
+    style_header_row, 
+    style_material_data_row,
 )
-import base64
-from io import BytesIO
-from openpyxl.drawing.image import Image
 from openpyxl.drawing.spreadsheet_drawing import AnchorMarker, OneCellAnchor, XDRPositiveSize2D
 from openpyxl.utils.units import pixels_to_EMU
-from openpyxl.cell.cell import Cell
-
-def _add_logo_to_sheet(ws, logo_data, position, logo_name):
-    """Helper function to add logo to worksheet"""
-    try:
-        # Handle both base64 and local paths
-        if logo_data.startswith('data:image'):
-            # Base64 handling (existing code)
-            header, encoded = logo_data.split(',', 1)
-            image_bytes = base64.b64decode(encoded)
-        else:
-            # Local file path handling
-            with open(logo_data, 'rb') as f:
-                image_bytes = f.read()
-        
-        img = Image(BytesIO(image_bytes))
-        
-        # Handle positioning
-        if position == "koica_end_K1":
-            from openpyxl.drawing.spreadsheet_drawing import AnchorMarker, OneCellAnchor, XDRPositiveSize2D
-            from openpyxl.utils.units import pixels_to_EMU
-            
-            # 1. Pixel Math for alignment
-            col_widths = {'J': 8.43, 'K': 12.71}
-            col_widths_pixels = {col: width * 7.4 for col, width in col_widths.items()}
-            total_target_width = col_widths_pixels['J'] + col_widths_pixels['K']
-            
-            # 2. Calculate Offset (How much to nudge it right)
-            offset_pixels = total_target_width - img.width
-            offset_emus = pixels_to_EMU(offset_pixels)
-            
-            # 3. Define the size (Extent) of the image in EMUs
-            size = XDRPositiveSize2D(pixels_to_EMU(img.width), pixels_to_EMU(img.height))
-            
-            # 4. Create the Marker (Column 9 is J)
-            # We anchor at J1 (row 0) and nudge it right by offset_emus
-            marker = AnchorMarker(col=9, colOff=offset_emus, row=0, rowOff=0)
-            
-            # 5. Create the Anchor object
-            img.anchor = OneCellAnchor(_from=marker, ext=size)
-            
-            print(f"🎯 KOICA: Anchored to J1 with {offset_pixels}px offset to hit end of K1")
-            
-        elif position == "B1":
-            # Simple left align
-            img.anchor = "B1"
-        else:
-            img.anchor = position
-            
-        ws.add_image(img)
-        return True
-        
-    except Exception as e:
-        print(f"❌ Error adding {logo_name} logo: {e}")
-        return False
+from openpyxl.cell.cell import Cell, MergedCell 
 
 def fill_report_header(ws, data):
-    print("=== PROCESSING DYNAMIC LOGOS ===")
+    # print("=== PROCESSING DYNAMIC LOGOS ===")
     
     logos = data.get('logos', {})
     cacpm_logo = logos.get('cacpm')
     koica_logo = logos.get('koica')
 
-    # 1. Targeted removal for CACPM (B1)
-    if cacpm_logo and hasattr(ws, '_images'):
-        new_images = []
-        for img in ws._images:
-            try:
-                # Check if it's a string anchor 'B1' OR an object pointing to Col 1 (B)
-                is_b1 = (img.anchor == 'B1') or (hasattr(img.anchor, '_from') and img.anchor._from.col == 1)
-                if not is_b1:
-                    new_images.append(img)
-            except:
-                new_images.append(img) # If check fails, keep it to be safe
-        ws._images = new_images
-        print(f"🗑️ Removed CACPM static logo. Images remaining: {len(new_images)}")
+    # Static Logo Removal
+    if logos.get('cacpm'):
+        count = remove_static_logo(ws, 'B1', 1)
+        print(f"🗑️ Removed CACPM static logo. Images remaining: {count}")
 
-    # 2. Targeted removal for KOICA (K1)
-    if koica_logo and hasattr(ws, '_images'):
-        print(f"🔍 Before KOICA removal: {len(ws._images)} images")
-        for i, img in enumerate(ws._images):
-            # Safe printing - don't print the anchor object directly
-            anchor_type = type(img.anchor).__name__
-            if hasattr(img.anchor, '_from'):
-                col_val = img.anchor._from.col
-                print(f"  Image {i}: anchor_type={anchor_type}, _from.col={col_val}")
-            else:
-                anchor_str = str(img.anchor) if img.anchor else "None"
-                print(f"  Image {i}: anchor_type={anchor_type}, anchor={anchor_str}")
-        
-        new_images = []
-        for img in ws._images:
-            try:
-                # KOICA is at column 8 (I) in your template
-                is_k1 = (img.anchor == 'koica_end_K1') or (hasattr(img.anchor, '_from') and img.anchor._from.col == 8)
-                if not is_k1:
-                    new_images.append(img)
-            except:
-                new_images.append(img)
-        ws._images = new_images
-        print(f"🔍 After KOICA removal: {len(new_images)} images")
+    if logos.get('koica'):
+        count = remove_static_logo(ws, 'koica_end_K1', 8)
+        print(f"🔍 Removed KOICA static logo. Images remaining: {count}")
 
-    print(f"📊 Starting logo addition. CACPM: {'Yes' if cacpm_logo else 'No'}, KOICA: {'Yes' if koica_logo else 'No'}")
-    # 3. Add the logos
+    # print(f"📊 Starting logo addition. CACPM: {'Yes' if cacpm_logo else 'No'}, KOICA: {'Yes' if koica_logo else 'No'}")
+    # Add the logos
     if cacpm_logo:
         # _add_logo_to_sheet(ws, cacpm_logo, 'B1', "CACPM")
         if _add_logo_to_sheet(ws, cacpm_logo, 'B1', "CACPM"):
@@ -136,29 +59,23 @@ def fill_report_header(ws, data):
     # We are switching from "B" to "A" because "B" is a read-only MergedCell
     
     # Project Name (B7)
-    ws["B7"].value = f"Project Name : {data.get('projectName', '')}"
+    set_conditional_cell(ws, "B7", f"Project Name : {data.get('projectName', '')}")
 
     # Weather (B8)
     weather_am = data.get('weatherAM', "")
     weather_pm = data.get('weatherPM', "")
-    ws["B8"].value = f"Weather          : AM {weather_am}  |  PM {weather_pm}"
+    set_conditional_cell(ws, "B8", f"Weather          : AM {weather_am}  |  PM {weather_pm}")
 
     # Temperature (B9)
     temp_am = f"{data.get('tempAM')}°C" if data.get('tempAM') else ""
     temp_pm = f"{data.get('tempPM')}°C" if data.get('tempPM') else ""
-    ws["B9"].value = f"Temperature  : AM {temp_am}    |  PM {temp_pm}"
+    set_conditional_cell(ws, "B9", f"Temperature  : AM {temp_am}    |  PM {temp_pm}")
 
-    # Location (K7)
-    location = data.get('location', '')
-    if location:
-        ws["B10"].value = f"Location : {location}"
-        ws["B10"].alignment = Alignment(horizontal='left', vertical='center')
+    # Location (B10)
+    set_conditional_cell(ws, "B10", f"Location : {data.get('location', '')}")
     
     # Created By (K8)  
-    created_by = data.get('createdBy', '')
-    if created_by:
-        ws["K8"].value = f"Created By : {created_by}"
-        ws["K8"].alignment = Alignment(horizontal='right', vertical='center')
+    set_conditional_cell(ws, "K8", f"Created By : {data.get('createdBy', '')}", alignment='right')
 
     # Date (I9) - Usually not merged with H, so I9 should be fine
     report_date = data.get('reportDate')
@@ -186,46 +103,31 @@ def fill_activities(ws, data, start_row=11): # Use start_row
     count_today = get_wrap_count(data.get('activityToday', ''), width=width_limit)
     count_next = get_wrap_count(data.get('workPlanNextDay', ''), width=width_limit)
 
-    # Template capacity is 10 rows (Rows 12 to 13)
-    CAPACITY = 2
-    needed_rows = max(CAPACITY, count_today, count_next)
-    shift = max(0, needed_rows - CAPACITY)
+    # Calculate required rows and prepare space
+    needed_rows = max(2, count_today, count_next)
 
-    # --- STEP 2: PREPARE SPACE ---
-    if shift > 0:
-        ws.insert_rows(start_row + 1 + CAPACITY, amount=shift)
+    # Clear existing merges before inserting new rows
+    block_start = start_row + 1
+    block_end = block_start + needed_rows - 1
+    unmerge_range(ws, block_start, block_end)
 
-    # --- STEP 3: THE SPILLER WRITE ---
+    # Insert dynamic rows if needed
+    next_start_row, shift = insert_dynamic_rows(
+        ws, start_row + 1, 2, max(count_today, count_next)
+    )
+
+    # Write wrapped text content to both columns
     n_today = write_wrapped_rows(ws, start_row=start_row + 1, col=2, text=data.get('activityToday', ''), width=width_limit)
     n_next = write_wrapped_rows(ws, start_row=start_row + 1, col=7, text=data.get('workPlanNextDay', ''), width=width_limit)
 
-    # --- STEP 4: REPAIR MERGES & APPLY STYLE (FIXED & SYMMETRICAL) ---
-    block_start = start_row + 1
-    block_end = block_start + needed_rows - 1
-
-    # 1. Clean the entire block area once
-    unmerge_range(ws, block_start, block_end)
-
-    # 2. Setup styles once
-    std_border = create_standard_border()
-    std_alignment = Alignment(horizontal='left', vertical='center', wrap_text=False, indent=1)
-    std_font = Font(name="Arial", size=10)
-
+    # Apply consistent styling and merging to all activity rows
     for i in range(needed_rows):
-        r = block_start + i
+        r = start_row + 1 + i
 
-        # Force merge both sides so Row 16+ is never individual cells
-        safe_merge(ws, r, 2, r, 6)   # Left (B:F)
-        safe_merge(ws, r, 7, r, 11)  # Right (G:K)
-
-        ws.row_dimensions[r].height = 16.5
-
-        # Style the whole row consistently
-        for col in range(2, 12):
-            cell = ws.cell(row=r, column=col)
-            cell.alignment = std_alignment
-            cell.font = std_font
-            cell.border = std_border
+        # Apply borders, fonts, alignment
+        style_activity_row(ws, r)
+        # Merge left (B:F) and right (G:K) columns
+        merge_activity_columns(ws, r)
 
     return shift
 
@@ -244,55 +146,43 @@ def fill_team_tables(ws, data, start_row):
     data_length = max(left_side_total, right_side_total)
     # This ensures that if mgmt_team is 4, data_length increases and shift triggers.
 
-    # --- STEP 1: CONDITIONAL INSERTION (NO HELPER) ---
     # Only insert if data exceeds the 6 pre-built rows
-    if data_length > base_rows:
-        shift = data_length - base_rows
-        # Insert rows at the end of the block (start_row + base_rows)
-        ws.insert_rows(start_row + base_rows, amount=shift)
-        needed_rows = data_length
-    else:
-        shift = 0
-        needed_rows = base_rows
+    next_start_row, shift = insert_dynamic_rows(
+        ws, start_row, base_rows, data_length
+    )
+    needed_rows = max(base_rows, data_length)
 
-    # --- STEP 1.5: DEFINE HEADER ROWS RELATIVELY ---
-    # Based on your template: 
-    # If data starts at 25, then 24 is TeamLabel, 23 is ColHeader, 22 is MainTitle
+    # Define header row positions relative to start_row
     col_header_row = start_row - 2     # Row 23
     team_label_row = start_row - 1     # Row 24
     header_title_row = start_row - 3   # Row 22
 
-    # 1. THE NUCLEAR UNMERGE (Keep this - it's good practice)
+    # Clear existing merges from header rows
     unmerge_rows(ws, [header_title_row, team_label_row, col_header_row])
 
-    # 2. STYLE THE MAIN TITLE (2. MANPOWER / TEAM)
+    # STYLE THE MAIN TITLE ( MANPOWER )
     # Applying White Text and a Dark Fill for visibility
     title_cell = ws.cell(row=header_title_row, column=2)
     title_cell.value = "Manpower"
-    title_cell.font = Font(name="Arial", size=10, bold=True, color="FFFFFF") 
-    title_cell.fill = PatternFill(start_color="657C9C", end_color="657C9C", fill_type="solid")
-    title_cell.alignment = Alignment(horizontal='center', vertical='center')
+    apply_standard_cell_style(title_cell, font_size=10, bold=True, center=True, white_fill=False, fill_color="657C9C", font_color="FFFFFF")
     ws.row_dimensions[header_title_row].height = 20
     safe_merge(ws, header_title_row, 2, header_title_row, 11)
 
-    # 3. STYLE TEAM LABELS (MANAGEMENT / WORKING)
+    # STYLE TEAM LABELS (MANAGEMENT / SITE)
     for col in [2, 7]:
         cell = ws.cell(row=team_label_row, column=col)
-        cell.font = Font(name="Arial", size=10, bold=True)
-        cell.alignment = Alignment(horizontal='center', vertical='center')
+        apply_standard_cell_style(cell, font_size=10, bold=True, center=True, white_fill=True)
     
     ws.cell(row=team_label_row, column=2).value = "Management Team"
     ws.cell(row=team_label_row, column=7).value = "Site Team"
     safe_merge(ws, team_label_row, 2, team_label_row, 6)
     safe_merge(ws, team_label_row, 7, team_label_row, 11)
 
-    # 4. STYLE COLUMN HEADERS
+    # STYLE COLUMN HEADERS
     col_headers = {
         2: "Description", 4: "Up to Previous", 5: "Today", 6: "Accumulated",
         7: "Description", 9: "Up to Previous", 10: "Today", 11: "Accumulated"
     }
-
-    from openpyxl.cell.cell import MergedCell
 
     # --- THE CLEAN SLATE ---
     # Instead of unmerging inside the loop, we clear the WHOLE row first.
@@ -313,7 +203,7 @@ def fill_team_tables(ws, data, start_row):
             cell.value = label
 
         # Apply styles safely
-        apply_standard_cell_style(cell, font_size=10, bold=False, center=True, white_fill=False)
+        apply_standard_cell_style(cell, font_size=10, bold=False, center=True, white_fill=True)
 
     # ONLY merge AFTER all values are written
     try:
@@ -322,7 +212,7 @@ def fill_team_tables(ws, data, start_row):
     except Exception as e:
         print(f"Merge skipped: {e}")
 
-    # 2. STYLE & DATA LOOP
+    # STYLE & DATA LOOP
     style_source_row = start_row 
     standard_border = create_standard_border()
 
@@ -342,17 +232,10 @@ def fill_team_tables(ws, data, start_row):
         # 1. THE CLEANER: 
         # Before we do ANYTHING, we check if this row has any merges 
         # inherited from the template's old 'Hybrid' or 'Total' rows.
-        for merged_range in list(ws.merged_cells.ranges):
-            if r >= merged_range.min_row and r <= merged_range.max_row:
-                try:
-                    ws.unmerge_cells(str(merged_range))
-                except KeyError:
-                    # This happens if Openpyxl already cleared the cell 
-                    # from its internal map during a previous unmerge.
-                    pass
+        unmerge_rows(ws, [r])
 
-        # HYBRID ROW LOGIC: Check for row 28 (MEP header)
-        # MEP Header is at Row 28 (start+3) OR immediately after Mgmt, whichever is lower
+        # HYBRID ROW LOGIC: Check for row 20 (MEP header)
+        # MEP Header is at Row 20 (start+3) OR immediately after Mgmt, whichever is lower
         mep_header_row = start_row + max(3, len(mgmt_team))
         if r < mep_header_row:
             # Management data (rows 1-3)
@@ -375,7 +258,7 @@ def fill_team_tables(ws, data, start_row):
             work_idx = r - start_row
             work = work_team_interior[work_idx] if work_idx < len(work_team_interior) else {}
         
-        # 1. STYLE CLONING & BORDER ENFORCEMENT (fast)
+        # STYLE CLONING & BORDER ENFORCEMENT (fast)
         mgmt_has = bool(mgmt.get('description', ''))
         work_has = bool(work.get('description', ''))
 
@@ -394,7 +277,7 @@ def fill_team_tables(ws, data, start_row):
             # Borders still applied to every cell for consistent grid
             target_cell.border = standard_border
 
-        # --- 2. THE CLEANER ---
+        # --- THE CLEANER ---
         # Nukes any ghost merges from the template (Total rows, etc.)
         for merged_range in list(ws.merged_cells.ranges):
             if r >= merged_range.min_row and r <= merged_range.max_row:
@@ -403,7 +286,7 @@ def fill_team_tables(ws, data, start_row):
         # Standard row-level unmerge for safety
         unmerge_rows(ws, [r])
 
-        # --- 3. RENDER BRANCH ---
+        # --- RENDER BRANCH ---
         if r == mep_header_row:
             # MEP HEADER MODE (The "Hybrid" Row)
             
@@ -424,10 +307,7 @@ def fill_team_tables(ws, data, start_row):
             # THE "GHOST BUSTER": Force-convert MergedCells to standard Cells
             # We do this for the columns fill_team_data_row is about to touch
             for col_idx in [2, 4, 5, 6, 7, 9, 10, 11]:
-                c = ws.cell(row=r, column=col_idx)
-                if not isinstance(c, Cell): # If it's a MergedCell or weird type
-                    # This is a hack that forces Openpyxl to replace the object
-                    ws._cells[(r, col_idx)] = Cell(ws, row=r, column=col_idx)
+                ensure_standard_cell(ws, r, col_idx) # Convert MergedCell to Cell
             
             # Now it is GUARANTEED safe to call these
             fill_team_data_row(ws, r, mgmt, start_col=2, prev_col=4, today_col=5, accum_col=6)
@@ -436,7 +316,7 @@ def fill_team_tables(ws, data, start_row):
             fill_team_data_row(ws, r, work, start_col=7, prev_col=9, today_col=10, accum_col=11)
             safe_merge(ws, r, 7, r, 8)
 
-        # --- 4. SELECTIVE FORMATTING ---
+        # --- SELECTIVE FORMATTING ---
         # We skip columns 4, 5, 6 on the header row because they are hidden under the B:F merge
         target_cols = [9, 10, 11] if r == mep_header_row else [4, 5, 6, 9, 10, 11]
         for col_idx in target_cols:
@@ -446,15 +326,14 @@ def fill_team_tables(ws, data, start_row):
     total_row_idx = start_row + needed_rows
     full_border = create_standard_border()
 
-    # --- FIX 3: FORCE BORDERS ---
+    # --- FORCE BORDERS ---
     # We use start_row - 1 (SubHeader) to make sure the border is continuous
     apply_borders_to_range(ws, start_row - 1, total_row_idx, 2, 11)
 
-    # --- STEP A: AGGRESSIVE UNMERGE ---
+    # --- AGGRESSIVE UNMERGE ---
     unmerge_rows(ws, [total_row_idx])
 
-    # --- STEP B: STYLE INDIVIDUAL CELLS (CRASH-PROOF VERSION) ---
-    from openpyxl.cell.cell import MergedCell
+    # --- STYLE INDIVIDUAL CELLS (CRASH-PROOF VERSION) ---
 
     for col in range(2, 12):
         # 1. Get the cell coordinate (e.g., "B31")
@@ -472,11 +351,11 @@ def fill_team_tables(ws, data, start_row):
             cell.value = None 
             apply_standard_cell_style(cell, font_size=10, bold=True, center=True, white_fill=True)
 
-    # --- STEP C: RE-APPLY THE TOTAL MERGES (B:C and G:H) ---
+    # --- RE-APPLY THE TOTAL MERGES (B:C and G:H) ---
     safe_merge(ws, total_row_idx, 2, total_row_idx, 3)
     safe_merge(ws, total_row_idx, 7, total_row_idx, 8)
 
-    # --- STEP D: SET THE DATA & LEFT ALIGN "TOTAL" ---
+    # --- SET THE DATA & LEFT ALIGN "TOTAL" ---
     # Setting Left Alignment with Indent to match your descriptions
     total_label_alignment = Alignment(horizontal='left', vertical='center', indent=1)
     
@@ -510,48 +389,17 @@ def fill_material_machinery_tables(ws, data, start_row):
     footer_original_row = start_row + 2 + PRE_BUILT_CAPACITY # This is 51 in template
     
     data_length = max(len(materials), len(machinery))
-
-    # --- DEBUG 1: INPUT DATA ---
-    # print(f"\n[DEBUG: MATERIALS SECTION]")
-    # print(f"-> Base start_row: {start_row}")
-    # print(f"-> Materials count: {len(materials)}")
-    # print(f"-> Machinery count: {len(machinery)}")
     
-    # If data exceeds 41, we push the footer down.
-    if data_length > PRE_BUILT_CAPACITY:
-        shift = data_length - PRE_BUILT_CAPACITY
-        print(f"-> STATUS: OVERFLOW. Data length {data_length} > Capacity {PRE_BUILT_CAPACITY}.")
-        print(f"-> ACTION: Inserting {shift} rows at row {start_row + 2 + PRE_BUILT_CAPACITY}")
-        # Insert rows ABOVE the footer
-        ws.insert_rows(footer_original_row, amount=shift)
-    else:
-        shift = 0
-        print(f"-> STATUS: WITHIN CAPACITY. Using pre-built template rows.")
-    # --- EVERYTHING BELOW WAS BEING IGNORED BEFORE ---
-    
-    ws.row_dimensions[header_row].height = 20
+    # If data exceeds 17, we push the footer down.
+    next_start_row, shift = insert_dynamic_rows(
+        ws, footer_original_row, PRE_BUILT_CAPACITY, data_length
+    )
     
     # 1. Clear existing merges for these rows
     unmerge_rows(ws, [header_row, sub_header_row])
 
-    # --- 1. SETUP STYLES ---
-    # Blue background for the Top Header only
-    header_fill = PatternFill(start_color="657C9C", end_color="657C9C", fill_type="solid")
-    white_font_bold = Font(name="Arial", size=11, bold=True, color="FFFFFF")
-    
-    # White background with black text for the Label Row
-    label_font_small = Font(name="Arial", size=10, bold=False, color="000000")
-    thin_border = create_standard_border()
-
-    # --- 2. STYLE THE MAIN BLUE HEADER (Row 1) ---
     ws.row_dimensions[header_row].height = 20
-    align_center = Alignment(horizontal='center', vertical='center')
-    for col in range(2, 12):
-        cell = ws.cell(row=header_row, column=col)
-        cell.fill = header_fill
-        cell.font = white_font_bold
-        cell.alignment = align_center
-        cell.border = thin_border
+    style_header_row(ws, header_row)
 
     # Merge the Top Header into two blocks
     safe_merge(ws, header_row, 2, header_row, 6)
@@ -568,14 +416,7 @@ def fill_material_machinery_tables(ws, data, start_row):
     # Clear any merges in the label row so "Unit" isn't hidden
     unmerge_rows(ws, [sub_header_row])
 
-    align_center = Alignment(horizontal='center', vertical='center')
-    for i, col in enumerate(range(2, 12)):
-        cell = ws.cell(row=sub_header_row, column=col)
-        cell.value = labels[i]
-        cell.font = label_font_small
-        cell.fill = PatternFill(fill_type=None) # Ensure no background color
-        cell.alignment = align_center
-        cell.border = thin_border
+    style_label_row(ws, sub_header_row, labels)
 
     # 5. DATA FILLING
 
@@ -599,40 +440,28 @@ def fill_material_machinery_tables(ws, data, start_row):
         # --- STEP A: UNMERGE TO SHOW UNIT ---
         # This kills any leftover merges from the template in this specific row
         unmerge_rows(ws, [r])
-
-        # --- STEP B: STYLE & BORDER ---
-        centered_dash_format = '#,##0;(#,##0);"-"'
         
-        for col in range(2, 12):
-            cell = ws.cell(row=r, column=col)
-            s = style_map_mat[col]
-            if s:
-                cell.font = s[0]
-                cell.fill = s[1]
-                # alignment will be set below
-            cell.border = thin_border
-            
-            # --- CUSTOM ALIGNMENT LOGIC (reused objects) ---
-            if col in [2, 7]:  # Columns B and G (Descriptions)
-                cell.alignment = Alignment(horizontal='left', vertical='center', indent=1)
-            else:              # All other columns (Unit, Prev, Today, Accum)
-                cell.alignment = align_center
+        style_material_data_row(ws, r)
 
         fill_material_machinery_data_row(ws, r, mat, mach)
 
     # 6. COLOR THE DYNAMIC FOOTER
     # This ensures the footer is exactly 1 row below the last data row
-    footer_row = footer_original_row + shift
-    print(f"-> FINAL FOOTER ROW: {footer_row}")
-    print(f"[DEBUG END]\n")
+    # print(f"Materials Items: {len(materials)}")
+    # print(f"Machinery Items: {len(machinery)}")
+    # print(f"Data Start Row: {data_start_row}")
+    # print(f"Data Length: {data_length}")
+    # print(f"Footer Original Row: {footer_original_row}")
+    # print(f"Shift: {shift}")
+    # print(f"[DEBUG END]\n")
 
     # --- 5.5 ADD TOTALS ROW (Dual-Sided like Team Tables) ---
-    total_r = footer_row - 1
+    total_r = data_start_row + PRE_BUILT_CAPACITY + shift
+
+    footer_row = total_r + shift
+    # print(f"-> FINAL FOOTER ROW: {footer_row}")
     
     # Define styles
-    total_fill = PatternFill(start_color="F2F2F2", end_color="F2F2F2", fill_type="solid")
-    total_font = Font(name="Arial", size=10, bold=True)
-    dash_num_format = '#,##0;(#,##0);"-";@'
     left_align_total = Alignment(horizontal='left', vertical='center', indent=1)
 
     # Clear template merges in this row first
@@ -640,9 +469,7 @@ def fill_material_machinery_tables(ws, data, start_row):
 
     for col in range(2, 12):
         cell = ws.cell(row=total_r, column=col)
-        cell.fill = total_fill
-        cell.font = total_font
-        cell.border = thin_border
+        apply_standard_cell_style(cell, font_size=10, bold=True, center=True, white_fill=True)
         
         # --- LEFT SIDE (Materials) ---
         # if col == 2:
@@ -661,7 +488,7 @@ def fill_material_machinery_tables(ws, data, start_row):
         # --- NUMBER COLUMNS ---
         elif col in [9, 10, 11]:
             cell.alignment = Alignment(horizontal='center', vertical='center')
-            cell.number_format = dash_num_format
+            apply_number_format(cell, '#,##0;(#,##0);"-"')
             
             col_map = {9:'I', 10:'J', 11:'K'}
             L = col_map[col]
@@ -711,11 +538,11 @@ def fill_report_sheet(ws, data):
     act_shift = fill_activities(ws, data)
     
     # 3. Fill Team Tables
-    # Originally started at 25. Now starts at 25 + however much activities grew.
+    # Originally started at 17. Now starts at 17 + however much activities grew.
     team_start = 17 + act_shift
     team_shift = fill_team_tables(ws, data, start_row=team_start)
     
     # 4. Fill Materials/Machinery
-    # Originally started at 32. Now starts at 32 + BOTH previous shifts.
+    # Originally started at 24. Now starts at 24 + BOTH previous shifts.
     mat_start = 24 + act_shift + team_shift
     fill_material_machinery_tables(ws, data, start_row=mat_start)

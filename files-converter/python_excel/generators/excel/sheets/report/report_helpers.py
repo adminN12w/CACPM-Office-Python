@@ -2,6 +2,10 @@ import textwrap
 from copy import copy
 from openpyxl.styles import Font, Alignment, PatternFill, Border, Side
 from ....common.helpers import to_num
+import base64
+from openpyxl.drawing.image import Image
+from io import BytesIO
+from openpyxl.cell.cell import Cell
 
 def safe_merge(ws, start_row, start_col, end_row, end_col):
     """Safely merges cells with terminal logging to catch corruption sources."""
@@ -109,14 +113,16 @@ def create_standard_border():
     thin_side = Side(style='thin')
     return Border(left=thin_side, right=thin_side, top=thin_side, bottom=thin_side)
 
-def apply_standard_cell_style(cell, font_size=10, bold=False, center=True, white_fill=False):
+def apply_standard_cell_style(cell, font_size=10, bold=False, center=True, white_fill=False, fill_color="000000", font_color="000000"):
     """Apply standard cell styling"""
-    cell.font = Font(name="Arial", size=font_size, bold=bold)
+    cell.font = Font(name="Arial", size=font_size, bold=bold, color=font_color)
     if center:
         cell.alignment = Alignment(horizontal='center', vertical='center')
     cell.border = create_standard_border()
     if white_fill:
         cell.fill = PatternFill(start_color="FFFFFF", end_color="FFFFFF", fill_type="solid")
+    else:
+        cell.fill = PatternFill(start_color=fill_color, end_color=fill_color, fill_type="solid")
 
 def apply_number_format(cell, format_string='#,##0;(#,##0);"-"'):
     """Apply number formatting with center alignment"""
@@ -237,3 +243,135 @@ def style_material_machinery_headers(ws, header_row, sub_header_row):
         cell.fill = PatternFill(fill_type=None)
         cell.alignment = Alignment(horizontal='center', vertical='center')
         cell.border = create_standard_border()
+
+def _add_logo_to_sheet(ws, logo_data, position, logo_name):
+    """Helper function to add logo to worksheet"""
+    try:
+        # Handle both base64 and local paths
+        if logo_data.startswith('data:image'):
+            # Base64 handling (existing code)
+            header, encoded = logo_data.split(',', 1)
+            image_bytes = base64.b64decode(encoded)
+        else:
+            # Local file path handling
+            with open(logo_data, 'rb') as f:
+                image_bytes = f.read()
+        
+        img = Image(BytesIO(image_bytes))
+        
+        # Handle positioning
+        if position == "koica_end_K1":
+            from openpyxl.drawing.spreadsheet_drawing import AnchorMarker, OneCellAnchor, XDRPositiveSize2D
+            from openpyxl.utils.units import pixels_to_EMU
+            
+            # 1. Pixel Math for alignment
+            col_widths = {'J': 8.43, 'K': 12.71}
+            col_widths_pixels = {col: width * 7.4 for col, width in col_widths.items()}
+            total_target_width = col_widths_pixels['J'] + col_widths_pixels['K']
+            
+            # 2. Calculate Offset (How much to nudge it right)
+            offset_pixels = total_target_width - img.width
+            offset_emus = pixels_to_EMU(offset_pixels)
+            
+            # 3. Define the size (Extent) of the image in EMUs
+            size = XDRPositiveSize2D(pixels_to_EMU(img.width), pixels_to_EMU(img.height))
+            
+            # 4. Create the Marker (Column 9 is J)
+            # We anchor at J1 (row 0) and nudge it right by offset_emus
+            marker = AnchorMarker(col=9, colOff=offset_emus, row=0, rowOff=0)
+            
+            # 5. Create the Anchor object
+            img.anchor = OneCellAnchor(_from=marker, ext=size)
+            
+            print(f"🎯 KOICA: Anchored to J1 with {offset_pixels}px offset to hit end of K1")
+            
+        elif position == "B1":
+            # Simple left align
+            img.anchor = "B1"
+        else:
+            img.anchor = position
+            
+        ws.add_image(img)
+        return True
+        
+    except Exception as e:
+        print(f"❌ Error adding {logo_name} logo: {e}")
+        return False
+
+def remove_static_logo(ws, anchor_string, anchor_col):
+    """Extracted logo removal logic"""
+    if not hasattr(ws, '_images'):
+        return 0
+    
+    new_images = []
+    for img in ws._images:
+        try:
+            is_target = (img.anchor == anchor_string) or \
+                      (hasattr(img.anchor, '_from') and img.anchor._from.col == anchor_col)
+            if not is_target:
+                new_images.append(img)
+        except:
+            new_images.append(img)
+    
+    ws._images = new_images
+    return len(new_images)
+
+def set_conditional_cell(ws, cell_ref, value, alignment='left'):
+    """Set cell value with conditional check and alignment"""
+    if value:
+        cell = ws[cell_ref]
+        cell.value = value
+        cell.alignment = Alignment(horizontal=alignment, vertical='center')
+
+def style_activity_row(ws, row, start_col=2, end_col=11):
+    """Style activity row with consistent formatting"""
+    std_border = create_standard_border()
+    std_alignment = Alignment(horizontal='left', vertical='center', wrap_text=False, indent=1)
+    std_font = Font(name="Arial", size=10)
+    
+    ws.row_dimensions[row].height = 16.5
+    
+    for col in range(start_col, end_col + 1):
+        cell = ws.cell(row=row, column=col)
+        cell.alignment = std_alignment
+        cell.font = std_font
+        cell.border = std_border
+
+def merge_activity_columns(ws, row):
+    """Merge activity columns for a single row"""
+    safe_merge(ws, row, 2, row, 6)   # Left (B:F)
+    safe_merge(ws, row, 7, row, 11)  # Right (G:K)
+
+def ensure_standard_cell(ws, row, col):
+    """Ensure cell is standard Cell, not MergedCell"""
+    cell = ws.cell(row=row, column=col)
+    if not isinstance(cell, Cell):
+        ws._cells[(row, col)] = Cell(ws, row=row, column=col)
+        cell = ws.cell(row=row, column=col)
+    return cell
+
+def style_label_row(ws, row, labels, start_col=2):
+    """Style label row with consistent formatting"""
+    for i, col in enumerate(range(start_col, start_col + len(labels))):
+        cell = ws.cell(row=row, column=col)
+        cell.value = labels[i]
+        apply_standard_cell_style(cell, font_size=10, bold=False, center=True, white_fill=True)
+
+def style_header_row(ws, row, start_col=2, end_col=11, fill_color="657C9C", font_color="FFFFFF", font_size=11):
+    """Style header row with consistent formatting"""
+    for col in range(start_col, end_col + 1):
+        cell = ws.cell(row=row, column=col)
+        apply_standard_cell_style(cell, font_size=font_size, bold=True, center=True, white_fill=False, fill_color=fill_color, font_color=font_color)
+
+def style_material_data_row(ws, row, start_col=2, end_col=11):
+    """Style material/machinery data rows with consistent formatting"""
+    for col in range(start_col, end_col + 1):
+        cell = ws.cell(row=row, column=col)
+        apply_standard_cell_style(cell, font_size=10, bold=False, center=True, white_fill=True)
+        cell.border = create_standard_border()
+        
+        # Custom alignment logic
+        if col in [2, 7]:  # Description columns
+            cell.alignment = Alignment(horizontal='left', vertical='center', indent=1)
+        else:  # All other columns
+            cell.alignment = Alignment(horizontal='center', vertical='center')
