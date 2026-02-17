@@ -458,7 +458,7 @@ def fill_material_machinery_tables(ws, data, start_row):
     # --- 5.5 ADD TOTALS ROW (Dual-Sided like Team Tables) ---
     total_r = data_start_row + PRE_BUILT_CAPACITY + shift
 
-    footer_row = total_r + shift
+    footer_row = total_r + 1
     # print(f"-> FINAL FOOTER ROW: {footer_row}")
     
     # Define styles
