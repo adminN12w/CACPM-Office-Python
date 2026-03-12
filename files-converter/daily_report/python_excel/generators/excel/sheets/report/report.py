@@ -385,15 +385,22 @@ def fill_material_machinery_tables(ws, data, start_row):
     sub_header_row = start_row + 1
     data_start_row = start_row + 2 
     
-    PRE_BUILT_CAPACITY = 17
-    footer_original_row = start_row + 2 + PRE_BUILT_CAPACITY # This is 51 in template
-    
-    data_length = max(len(materials), len(machinery))
-    
-    # If data exceeds 17, we push the footer down.
-    next_start_row, shift = insert_dynamic_rows(
-        ws, footer_original_row, PRE_BUILT_CAPACITY, data_length
-    )
+    # Fixed Floor Constraint
+    TARGET_TOTAL_ROW = 73
+    REQUIRED_CAPACITY = TARGET_TOTAL_ROW - data_start_row
+
+    actual_data_count = max(len(materials), len(machinery))
+    loop_range = max(actual_data_count, REQUIRED_CAPACITY)
+
+    # Template Anchor Correction - original footer at Row 43
+    original_footer_row = 43
+    if actual_data_count > REQUIRED_CAPACITY:
+        next_start_row, shift = insert_dynamic_rows(
+            ws, original_footer_row, REQUIRED_CAPACITY, actual_data_count
+        )
+    else:
+        shift = 0
+        next_start_row = data_start_row + loop_range
     
     # 1. Clear existing merges for these rows
     unmerge_rows(ws, [header_row, sub_header_row])
@@ -430,20 +437,21 @@ def fill_material_machinery_tables(ws, data, start_row):
         else:
             style_map_mat[col] = None
 
-    for i in range(data_length):
+    for i in range(loop_range):  # Use loop_range instead of data_length
         r = data_start_row + i 
         ws.row_dimensions[r].height = 18
         
-        mat = materials[i] if i < len(materials) else {}
-        mach = machinery[i] if i < len(machinery) else {}
-
-        # --- STEP A: UNMERGE TO SHOW UNIT ---
-        # This kills any leftover merges from the template in this specific row
-        unmerge_rows(ws, [r])
-        
+        # Style enforcement - always style the row
         style_material_data_row(ws, r)
-
-        fill_material_machinery_data_row(ws, r, mat, mach)
+        
+        # Only fill data if it exists
+        if i < len(materials) or i < len(machinery):
+            mat = materials[i] if i < len(materials) else {}
+            mach = machinery[i] if i < len(machinery) else {}
+            fill_material_machinery_data_row(ws, r, mat, mach)
+        else:
+            # Still unmerge to maintain consistency
+            unmerge_rows(ws, [r])
 
     # 6. COLOR THE DYNAMIC FOOTER
     # This ensures the footer is exactly 1 row below the last data row
@@ -456,7 +464,7 @@ def fill_material_machinery_tables(ws, data, start_row):
     # print(f"[DEBUG END]\n")
 
     # --- 5.5 ADD TOTALS ROW (Dual-Sided like Team Tables) ---
-    total_r = data_start_row + PRE_BUILT_CAPACITY + shift
+    total_r = data_start_row + loop_range + shift
 
     footer_row = total_r + 1
     # print(f"-> FINAL FOOTER ROW: {footer_row}")

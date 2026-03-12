@@ -4,6 +4,8 @@ from io import BytesIO
 from openpyxl.drawing.image import Image as XLImage
 from openpyxl.drawing.spreadsheet_drawing import TwoCellAnchor, AnchorMarker
 import base64
+from openpyxl.styles import Font, Alignment
+from ..common.helpers import write_to_merged_safe
 
 # New imports
 from PIL import Image, UnidentifiedImageError
@@ -55,6 +57,11 @@ def process_and_insert_images(ws, entry, image_cache, image_row, data_columns, w
     Revised to work with both file paths (Node.js style) and streams.
     Note: 'files' argument removed, assuming image_cache or paths within 'entry'.
     """
+
+    # ADD THIS: Handle empty image slots with "N/A"
+    max_images = len(data_columns)
+    actual_images = len(entry.get("images", []))
+
     for idx, img_source in enumerate(entry.get("images", [])):
         if not img_source or idx >= len(data_columns):
             continue
@@ -112,3 +119,30 @@ def process_and_insert_images(ws, entry, image_cache, image_row, data_columns, w
 
         img.anchor = anchor
         ws.add_image(img)
+    
+    for idx in range(actual_images, max_images):
+        if idx >= len(data_columns):
+            continue
+            
+        col = data_columns[idx]
+        write_to_merged_safe(ws, image_row, col, "N/A")
+        
+        # Temporary Solution
+        # Find and completely reset the merged cell formatting
+        for merged_cell in ws.merged_cells.ranges:
+            if (merged_cell.min_row == image_row and 
+                merged_cell.min_col <= col <= merged_cell.max_col):
+                
+                # Reset ALL cells in the merge
+                for row in range(merged_cell.min_row, merged_cell.max_row + 1):
+                    for c in range(merged_cell.min_col, merged_cell.max_col + 1):
+                        cell = ws.cell(row=row, column=c)
+                        # Complete style reset
+                        cell.font = Font(size=20, color="000000", name='Arial')
+                        cell.alignment = Alignment(
+                            horizontal='center',
+                            vertical='center',
+                            text_rotation=0,
+                            wrap_text=False
+                        )
+                break

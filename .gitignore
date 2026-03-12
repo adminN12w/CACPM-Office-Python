@@ -14,5 +14,6 @@ performance/*.prof
 
 .env
 
+template-og-v3.xlsm
 template-og-v2.xlsm
 template-og.xlsm

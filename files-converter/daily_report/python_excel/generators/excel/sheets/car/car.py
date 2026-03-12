@@ -65,18 +65,18 @@ def fill_car_sheet(ws, car_data):
             # Style (Text Wrap) is inherited from Template Row 5
             ws.cell(row=current_row + 1, column=2).value = footers[0]
         
-        if len(images) > 0:
-            # Insert first image into Column B
-            process_and_insert_images(ws, {"images": [images[0]]}, image_cache, current_row + 2, [2], width_inch=4.93, height_inch=3.49)
+        # Always call process_and_insert_images for Slot 1 (Column B)
+        slot1_images = [images[0]] if len(images) > 0 else []
+        process_and_insert_images(ws, {"images": slot1_images}, image_cache, current_row + 2, [2], width_inch=4.93, height_inch=3.49)
 
         # --- Row 5 & 6: Slot 2 - RIGHT (Col E / 5) ---
         # Only fill if the second data point exists in the arrays
-        if len(images) > 1:
-            if len(footers) > 1:
-                ws.cell(row=current_row + 1, column=5).value = footers[1]
-            
-            # Insert second image into Column E
-            process_and_insert_images(ws, {"images": [images[1]]}, image_cache, current_row + 2, [5], width_inch=4.93, height_inch=3.49)
+        if len(footers) > 1:
+            ws.cell(row=current_row + 1, column=5).value = footers[1]
+
+        # Always call process_and_insert_images for Slot 2 (Column E)
+        slot2_images = [images[1]] if len(images) > 1 else []
+        process_and_insert_images(ws, {"images": slot2_images}, image_cache, current_row + 2, [5], width_inch=4.93, height_inch=3.49)
 
         # Force the structural footer merges for the current block
         footer_row = current_row + 4
