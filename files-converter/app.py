@@ -15,7 +15,7 @@ from daily_report.python_excel.generators.excel.engine import generate_full_repo
 from daily_report.python_excel.generators.excel.writer import save_to_memory
 
 # Add this import at the top
-from daily_report.python_pdf.converter import excel_to_pdf
+# from daily_report.python_pdf.converter import excel_to_pdf
 import tempfile  # For temporary file handling
 
 # Import authentication middleware
