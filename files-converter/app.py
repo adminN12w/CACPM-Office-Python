@@ -13,6 +13,7 @@ load_dotenv()
 # 1. Import the Engine and the Writer
 from daily_report.python_excel.generators.excel.engine import generate_full_report
 from daily_report.python_excel.generators.excel.writer import save_to_memory
+from daily_report.python_pdf.engine import generate_merged_pdf
 
 # Add this import at the top
 # from daily_report.python_pdf.converter import excel_to_pdf
@@ -341,7 +342,6 @@ def generate_combined_pdf():
             return "'data' must be an object", 400
 
         payload = request.json
-        mode = payload.get('mode', 'combined')
         data = payload.get('data')
 
         # Validate user ownership of data
@@ -349,48 +349,40 @@ def generate_combined_pdf():
         app.logger.info(f"Combined PDF generation: UserID={request.user.get('userId')}")
         
         try:
-            # 1. Generate Excel first
-            wb = generate_full_report(data, mode="combined")
-            excel_output = save_to_memory(wb)
+            # Use the PDF engine to generate merged PDF directly
+            from daily_report.python_pdf.engine import generate_merged_pdf
             
-            # 2. Save Excel to temporary file
-            with tempfile.NamedTemporaryFile(suffix='.xlsm', delete=False) as tmp_excel:
-                tmp_excel.write(excel_output.getvalue())
-                tmp_excel_path = tmp_excel.name
-            
-            # 3. Convert to PDF (using temp directory)
-            pdf_data = excel_to_pdf(tmp_excel_path)
-
-            if pdf_data:  # Just check if bytes exist, not os.path.exists()
-                return send_file(
-                    io.BytesIO(pdf_data),  # Use the bytes directly
-                    as_attachment=True,
-                    download_name="Full_Combined_Report.pdf",
-                    mimetype="application/pdf"
-                )
-            else:
-                return "PDF conversion failed", 500
+            # Generate merged PDF using the engine
+            with tempfile.TemporaryDirectory() as temp_dir:
+                output_path = os.path.join(temp_dir, "combined_report.pdf")
                 
+                # Generate the merged PDF
+                merged_path = generate_merged_pdf(
+                    report_data=data,
+                    hse_data=data,
+                    site_data=data,
+                    car_data=data,
+                    output_path=output_path
+                )
+                
+                if merged_path and os.path.exists(merged_path):
+                    # Read the generated PDF and return it
+                    with open(merged_path, 'rb') as f:
+                        pdf_bytes = f.read()
+                    
+                    return send_file(
+                        io.BytesIO(pdf_bytes),
+                        as_attachment=True,
+                        download_name="Full_Combined_Report.pdf",
+                        mimetype="application/pdf"
+                    )
+                else:
+                    return "PDF generation failed", 500
+                    
         except Exception as e:
+            app.logger.error(f"PDF engine error: {str(e)}")
             return "PDF generation failed", 500
-            
-        finally:
-            # 6. Clean up ALL temporary files
-            cleanup_files = []
-            
-            # Add temp Excel file
-            if 'tmp_excel_path' in locals():
-                cleanup_files.append(tmp_excel_path)
-            
-            # Clean up everything
-            for file_path in cleanup_files:
-                try:
-                    if os.path.isfile(file_path):
-                        os.unlink(file_path)
-                    elif os.path.isdir(file_path):
-                        os.rmdir(file_path)
-                except:
-                    pass
+        
     except Exception as e:
         app.logger.error(f"Combined PDF generation error: {str(e)}")
         return jsonify({"error": "Combined PDF generation failed"}), 401

@@ -2,8 +2,8 @@ from reportlab.platypus import SimpleDocTemplate, Spacer, PageBreak, Table, Imag
 from reportlab.lib.pagesizes import landscape, A4
 from reportlab.lib.units import mm
 from reportlab.lib import colors
-from pages.hse_reference.config import *
-from pages.hse_reference.hse_helpers import (
+from ..hse_reference.config import *
+from ..hse_reference.hse_helpers import (
     write_footers, 
     process_and_insert_images,
     create_section_header,
@@ -80,4 +80,3 @@ def fill_site_pdf(output_path, reference_entries, hse_title="PHOTO REFERENCE"):
         entries_on_current_page += 1
 
     doc.build(flow)
-    print(f"Site Reference PDF generated: {output_path}")

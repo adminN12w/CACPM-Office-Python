@@ -4,7 +4,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
 from reportlab.lib import colors
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle  # Add this import
-from pages.hse_reference.hse_helpers import process_and_insert_images, write_footers, create_section_header
+from ..hse_reference.hse_helpers import process_and_insert_images, write_footers, create_section_header
 
 styles = getSampleStyleSheet()
 

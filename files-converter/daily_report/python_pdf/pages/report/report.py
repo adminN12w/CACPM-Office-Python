@@ -431,18 +431,6 @@ def build_team_tables(data):
 							Paragraph(str(site.get('today', 0)), cell_number_style),
 							Paragraph(str(site.get('accumulated', 0)), cell_number_style)
 					]
-			elif i >= len(work_team_interior) and work_team_mep:
-					mep_idx = i - len(work_team_interior)
-					if mep_idx < len(work_team_mep):
-							mep = work_team_mep[mep_idx]
-							site_row = [
-									Paragraph(mep.get('description', ''), cell_style),
-									Paragraph(str(mep.get('prev', 0)), cell_number_style),
-									Paragraph(str(mep.get('today', 0)), cell_number_style),
-									Paragraph(str(mep.get('accumulated', 0)), cell_number_style)
-							]
-					else:
-							site_row = ["", "", "", ""]
 			else:
 					site_row = ["", "", "", ""]
 			
@@ -732,11 +720,11 @@ def build_material_machinery_tables(data, remaining_height):
 
 def fill_report_pdf(output_path, data):
 	# 1. Print the raw points (A4 is 595.27 x 841.89)
-	print(f"Page Width in Points: {A4[0]}")
+	# print(f"Page Width in Points: {A4[0]}")
 
 	# 2. Print the width in Millimeters (A4 is 210mm)
-	print(f"Page Width in mm: {A4[0] / mm:.2f}mm")
-	print(f"Page Width in mm: {A4[1] / mm:.2f}mm")
+	# print(f"Page Width in mm: {A4[0] / mm:.2f}mm")
+	# print(f"Page Width in mm: {A4[1] / mm:.2f}mm")
 
 	doc = SimpleDocTemplate(
 		output_path,
@@ -765,17 +753,17 @@ def fill_report_pdf(output_path, data):
 	
 	# Calculate remaining height for materials/machinery
 	remaining_height = page_height - cumulative_height
-	
+
 	# Build materials/machinery with accurate space calculation
 	mat_mach_flow = build_material_machinery_tables(data, remaining_height)
 	flow.extend(mat_mach_flow)
 
-	print(f"================================================")
-	print(f"Header height: {header_height/mm:.1f}mm")
-	print(f"Activities height: {activities_height/mm:.1f}mm") 
-	print(f"Team height: {team_height/mm:.1f}mm")
-	print(f"Cumulative height: {cumulative_height/mm:.1f}mm")
-	print(f"Page height: {page_height/mm:.1f}mm")
-	print(f"Remaining height: {remaining_height/mm:.1f}mm")
+	# print(f"================================================")
+	# print(f"Header height: {header_height/mm:.1f}mm")
+	# print(f"Activities height: {activities_height/mm:.1f}mm") 
+	# print(f"Team height: {team_height/mm:.1f}mm")
+	# print(f"Cumulative height: {cumulative_height/mm:.1f}mm")
+	# print(f"Page height: {page_height/mm:.1f}mm")
+	# print(f"Remaining height: {remaining_height/mm:.1f}mm")
 
 	doc.build(flow)

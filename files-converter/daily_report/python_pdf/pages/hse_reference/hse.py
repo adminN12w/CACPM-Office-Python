@@ -81,4 +81,3 @@ def fill_hse_pdf(output_path, reference_entries, hse_title="PHOTO REFERENCE"):
         entries_on_current_page += 1
 
     doc.build(flow)
-    print(f"HSE Reference PDF generated: {output_path}")

@@ -14,7 +14,7 @@ import shutil
 def generate_report_pdf(report_data: dict, output_path: str = None) -> str:
     """Generate Daily Report PDF from provided data"""
     try:
-        from pages.report.report import fill_report_pdf
+        from .pages.report.report import fill_report_pdf
         
         # Set default output path if not provided
         if output_path is None:
@@ -24,7 +24,7 @@ def generate_report_pdf(report_data: dict, output_path: str = None) -> str:
             output_path = str(output_dir / f"daily_report_{timestamp}.pdf")
         
         fill_report_pdf(output_path, report_data)
-        print(f"✅ Daily Report PDF generated: {output_path}")
+        # print(f"✅ Daily Report PDF generated: {output_path}")
         return output_path
         
     except Exception as e:
@@ -36,7 +36,7 @@ def generate_report_pdf(report_data: dict, output_path: str = None) -> str:
 def generate_hse_pdf(hse_data: dict, output_path: str = None) -> str:
     """Generate HSE Reference PDF from provided data"""
     try:
-        from pages.hse_reference.hse import fill_hse_pdf
+        from .pages.hse_reference.hse import fill_hse_pdf
         
         # Set default output path if not provided
         if output_path is None:
@@ -46,7 +46,7 @@ def generate_hse_pdf(hse_data: dict, output_path: str = None) -> str:
             output_path = str(output_dir / f"hse_reference_{timestamp}.pdf")
         
         fill_hse_pdf(output_path, hse_data["hse"], hse_data.get("hse_title"))
-        print(f"✅ HSE Reference PDF generated: {output_path}")
+        # print(f"✅ HSE Reference PDF generated: {output_path}")
         return output_path
         
     except Exception as e:
@@ -58,7 +58,7 @@ def generate_hse_pdf(hse_data: dict, output_path: str = None) -> str:
 def generate_site_pdf(site_data: dict, output_path: str = None) -> str:
     """Generate Site Reference PDF from provided data"""
     try:
-        from pages.site_reference.site import fill_site_pdf
+        from .pages.site_reference.site import fill_site_pdf
         
         # Set default output path if not provided
         if output_path is None:
@@ -68,7 +68,7 @@ def generate_site_pdf(site_data: dict, output_path: str = None) -> str:
             output_path = str(output_dir / f"site_reference_{timestamp}.pdf")
         
         fill_site_pdf(output_path, site_data["site_ref"], site_data.get("site_title"))
-        print(f"✅ Site Reference PDF generated: {output_path}")
+        # print(f"✅ Site Reference PDF generated: {output_path}")
         return output_path
         
     except Exception as e:
@@ -80,7 +80,7 @@ def generate_site_pdf(site_data: dict, output_path: str = None) -> str:
 def generate_car_pdf(car_data: dict, output_path: str = None) -> str:
     """Generate Car PDF from provided data"""
     try:
-        from pages.car.car import fill_car_pdf
+        from .pages.car.car import fill_car_pdf
         
         # Set default output path if not provided
         if output_path is None:
@@ -90,7 +90,7 @@ def generate_car_pdf(car_data: dict, output_path: str = None) -> str:
             output_path = str(output_dir / f"car_{timestamp}.pdf")
         
         fill_car_pdf(output_path, car_data["photo_groups"])
-        print(f"✅ CAR PDF generated: {output_path}")
+        # print(f"✅ CAR PDF generated: {output_path}")
         return output_path
         
     except Exception as e:
@@ -110,7 +110,7 @@ def merge_pdfs(pdf_paths: list, output_path: str) -> str:
                 reader = PdfReader(pdf_path)  # Need PdfReader to read existing PDFs
                 for page in reader.pages:
                     writer.add_page(page)
-                print(f"📄 Added to merge: {pdf_path}")
+                # print(f"📄 Added to merge: {pdf_path}")
             else:
                 print(f"⚠️ PDF not found: {pdf_path}")
         
@@ -142,7 +142,7 @@ def generate_merged_pdf(report_data: dict, hse_data: dict, site_data: dict, car_
     try:
         # Create temporary directory for individual PDFs
         with tempfile.TemporaryDirectory() as temp_dir:
-            print("🔄 Generating individual PDFs...")
+            # print("🔄 Generating individual PDFs...")
             
             # Generate individual PDFs
             report_pdf = generate_report_pdf(report_data, os.path.join(temp_dir, "report.pdf"))
@@ -162,7 +162,7 @@ def generate_merged_pdf(report_data: dict, hse_data: dict, site_data: dict, car_
                 output_path = str(output_dir / f"merged_report_{timestamp}.pdf")
             
             # Merge PDFs
-            print("🔄 Merging PDFs...")
+            # print("🔄 Merging PDFs...")
             merged_pdf = merge_pdfs([report_pdf, hse_pdf, site_pdf, car_pdf], output_path)
             
             if merged_pdf:
