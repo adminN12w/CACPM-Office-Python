@@ -5,6 +5,7 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import mm
 from datetime import datetime
 import os
+from pathlib import Path
 
 styles = getSampleStyleSheet()
 header_style = ParagraphStyle(
@@ -73,10 +74,14 @@ def build_header(data):
 	flow = []
 	logos = data.get('logos', {})
 	# Default logo paths
-	assets_dir = os.path.join(os.path.dirname(__file__), '..', 'assets')
+
+	project_root = Path(__file__).resolve().parents[2]
+	assets_dir = project_root / "assets"
 	# Test with absolute paths
-	cacpm_default = r"D:\Documents\Dual-Repos\Daily-Report-Python\files-converter\daily_report\python_pdf\assets\image2.png"
-	koica_default = r"D:\Documents\Dual-Repos\Daily-Report-Python\files-converter\daily_report\python_pdf\assets\image1.png"
+	# cacpm_default = r"D:\Documents\Dual-Repos\Daily-Report-Python\files-converter\daily_report\python_pdf\assets\image2.png"
+	# koica_default = r"D:\Documents\Dual-Repos\Daily-Report-Python\files-converter\daily_report\python_pdf\assets\image1.png"
+	koica_default = assets_dir / "image1.png"
+	cacpm_default = assets_dir / "image2.png"
 
 	cacpm_logo = logos.get('cacpm') or cacpm_default
 	koica_logo = logos.get('koica') or koica_default
