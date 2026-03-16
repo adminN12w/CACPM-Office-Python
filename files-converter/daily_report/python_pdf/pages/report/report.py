@@ -47,7 +47,7 @@ cell_style = ParagraphStyle(
 	'Cell', 
 	parent=styles['Normal'], 
 	fontSize=6, 
-	leading=6, 
+	leading=7, 
 	spaceAfter=4, 
 	alignment=0, # Left
 )

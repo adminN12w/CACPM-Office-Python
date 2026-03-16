@@ -1,0 +1,231 @@
+from reportlab.lib import colors
+from reportlab.lib.units import mm
+from reportlab.platypus import Table, TableStyle, Paragraph, Spacer
+from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.platypus import Image
+import io
+import base64
+from PIL import Image as PILImage
+from .config import *
+
+# Get standard styles
+styles = getSampleStyleSheet()
+
+# Custom styles for HSE reference
+hse_title_style = styles['Heading1']
+hse_title_style.fontSize = 14
+hse_title_style.leading = 16
+hse_title_style.spaceAfter = 12
+
+section_header_style = styles['Heading2']
+section_header_style.fontSize = 8
+section_header_style.leading = 8
+section_header_style.alignment = 1
+
+footer_style = styles['Normal'].clone('footer_style')
+footer_style.fontSize = 8
+footer_style.leading = 8
+footer_style.alignment = 1  # Center
+
+na_style = styles['Normal'].clone('na_style')
+na_style.fontSize = 12
+na_style.leading = 12
+na_style.alignment = 1  # Center
+na_style.textColor = colors.black
+
+# Define the Image Table Style
+image_table_style = TableStyle([
+    ('GRID', (0, 0), (-1, -1), 1, colors.black),
+    ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+    ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+    ('LEFTPADDING', (0, 0), (-1, -1), 5),
+    ('RIGHTPADDING', (0, 0), (-1, -1), 5),
+    ('TOPPADDING', (0, 0), (-1, -1), 5),
+    ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
+])
+
+# Define the Footer Table Style
+footer_table_style = TableStyle([
+    ('GRID', (0, 0), (-1, -1), 1, colors.black),
+    ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+    ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+    ('BACKGROUND', (0, 0), (-1, -1), colors.whitesmoke), # Optional: light gray for footers
+    ('LEFTPADDING', (0, 0), (-1, -1), 5),
+    ('RIGHTPADDING', (0, 0), (-1, -1), 5),
+    ('TOPPADDING', (0, 0), (-1, -1), 0.5*mm),
+    ('BOTTOMPADDING', (0, 0), (-1, -1), 1*mm),
+])
+
+def prepare_entry_block():
+    """
+    Creates a 4-row entry block structure for PDF.
+    Returns a list of 4 Table objects: padding, image, padding, footer
+    """
+    block = []
+    
+    # Row 1: Top padding
+    padding_table = Table([["", ""]], colWidths=[COLUMN_WIDTH, COLUMN_WIDTH])
+    padding_table.setStyle(TableStyle([
+        ('LEFTPADDING', (0, 0), (-1, -1), 0),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 0),
+        ('TOPPADDING', (0, 0), (-1, -1), 0),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
+    ]))
+    block.append(padding_table)
+    
+    # Row 2: Image row (main content)
+    image_table = Table([["", ""]], colWidths=[COLUMN_WIDTH, COLUMN_WIDTH], rowHeights=[PDF_IMAGE_HEIGHT])
+    image_table.setStyle(TableStyle([
+        ('LEFTPADDING', (0, 0), (-1, -1), 5),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 5),
+        ('TOPPADDING', (0, 0), (-1, -1), 5),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
+        ('GRID', (0, 0), (-1, -1), 1, colors.black),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+    ]))
+    block.append(image_table)
+    
+    # Row 3: Bottom padding
+    padding_table2 = Table([["", ""]], colWidths=[COLUMN_WIDTH, COLUMN_WIDTH])
+    padding_table2.setStyle(TableStyle([
+        ('LEFTPADDING', (0, 0), (-1, -1), 0),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 0),
+        ('TOPPADDING', (0, 0), (-1, -1), 0),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
+    ]))
+    block.append(padding_table2)
+    
+    # Row 4: Footer row
+    footer_table = Table([["", ""]], colWidths=[COLUMN_WIDTH, COLUMN_WIDTH], rowHeights=[PDF_FOOTER_HEIGHT])
+    footer_table.setStyle(TableStyle([
+        ('LEFTPADDING', (0, 0), (-1, -1), 5),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 5),
+        ('TOPPADDING', (0, 0), (-1, -1), 2),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 2),
+        ('GRID', (0, 0), (-1, -1), 1, colors.black),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+    ]))
+    block.append(footer_table)
+    
+    return block
+
+def write_footers(entry): # Removed the 'footer_table' argument
+    footers = entry.get("footers", [])
+    footer_content = []
+    
+    for text in footers[:2]:
+        # Wrap in Paragraph for wrapping
+        footer_content.append(Paragraph(text, footer_style))
+        
+    while len(footer_content) < 2:
+        footer_content.append(Paragraph("", footer_style))
+        
+    return footer_content # Just return the list!
+
+def process_and_insert_images(entry, image_cache=None): # Removed image_table arg
+    if image_cache is None:
+        image_cache = {}
+    
+    images = entry.get("images", [])
+    image_content = []
+    
+    for idx, img_source in enumerate(images[:2]):
+        if not img_source:
+            image_content.append(Paragraph("N/A", na_style))
+        else:
+            try:
+                img_bytes = get_image_bytes(img_source, image_cache)
+                if img_bytes:
+                    # 1. Open with PIL
+                    pil_img = PILImage.open(io.BytesIO(img_bytes))
+                    img_width, img_height = pil_img.size
+                    aspect_ratio = img_width / img_height
+                    
+                    # 2. Calculate Dimensions
+                    target_height = 53*mm
+                    target_width = 75*mm
+                    
+                    # 3. Resize
+                    resized_img = pil_img.resize((int(target_width), int(target_height)), PILImage.Resampling.LANCZOS)
+                    
+                    # 4. Save to Bytes for ReportLab
+                    img_buffer = io.BytesIO()
+                    resized_img.save(img_buffer, format='PNG')
+                    img_buffer.seek(0) # IMPORTANT: Reset buffer pointer
+                    
+                    # 5. Create ReportLab Flowable
+                    # Use the buffer directly in the Image constructor
+                    reportlab_img = Image(img_buffer, width=target_width, height=target_height)
+                    reportlab_img.hAlign = 'CENTER'
+                    image_content.append(reportlab_img)
+                else:
+                    image_content.append(Paragraph("N/A", na_style))
+            except Exception as e:
+                print(f"DEBUG Error: {e}")
+                image_content.append(Paragraph("N/A", na_style))
+    
+    # Fill remaining slots
+    while len(image_content) < 2:
+        image_content.append(Paragraph("N/A", na_style))
+        
+    return image_content[:2]
+
+def get_image_bytes(img_source, image_cache):
+    """
+    Retrieves image bytes from various sources (base64, file path).
+    """
+    
+    if img_source is None or img_source == "":
+        print("DEBUG: Empty image source, returning None")
+        return None
+    
+    # Check cache first
+    cache_key = str(img_source)
+    if cache_key in image_cache:
+        return image_cache[cache_key]
+    
+    # Handle base64 images
+    if isinstance(img_source, str) and img_source.startswith("data:image/"):
+        try:
+            # Extract the base64 part
+            header, encoded = img_source.split(",", 1)
+            img_bytes = base64.b64decode(encoded)
+            image_cache[cache_key] = img_bytes
+            return img_bytes
+        except Exception as e:
+            print(f"DEBUG: Base64 decoding failed: {e}")
+            return None
+    
+    # Handle file paths
+    try:
+        with open(img_source, 'rb') as f:
+            img_bytes = f.read()
+        image_cache[cache_key] = img_bytes
+        return img_bytes
+    except Exception as e:
+        print(f"DEBUG: File reading failed: {e}")
+        return None
+
+def create_section_header(title, background_color=None, is_continued=False):
+    """
+    Creates a section header table.
+    """
+    if is_continued:
+        title = f"{title} (Continued)"
+    
+    header_table = Table([[Paragraph(f"{title}", section_header_style)]], 
+                        colWidths=[190*mm], rowHeights=[6*mm])
+    header_table.setStyle(TableStyle([
+        ('LEFTPADDING', (0, 0), (-1, -1), 0),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 0),
+        ('TOPPADDING', (0, 0), (-1, -1), 0.5*mm),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 1*mm),
+        ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        ('GRID', (0, 0), (0, 0), 0.5, colors.black),
+        ('BACKGROUND', (0, 0), (0, 0), colors.HexColor(background_color))
+    ]))
+    
+    return header_table
