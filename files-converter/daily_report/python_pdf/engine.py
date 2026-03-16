@@ -77,6 +77,28 @@ def generate_site_pdf(site_data: dict, output_path: str = None) -> str:
         traceback.print_exc()
         return None
 
+def generate_car_pdf(car_data: dict, output_path: str = None) -> str:
+    """Generate Car PDF from provided data"""
+    try:
+        from pages.car.car import fill_car_pdf
+        
+        # Set default output path if not provided
+        if output_path is None:
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            output_dir = Path("output")
+            output_dir.mkdir(exist_ok=True)
+            output_path = str(output_dir / f"car_{timestamp}.pdf")
+        
+        fill_car_pdf(output_path, car_data["photo_groups"])
+        print(f"✅ CAR PDF generated: {output_path}")
+        return output_path
+        
+    except Exception as e:
+        print(f"❌ Error generating CAR PDF: {e}")
+        import traceback
+        traceback.print_exc()
+        return None
+
 def merge_pdfs(pdf_paths: list, output_path: str) -> str:
     """Merge multiple PDFs into one using PdfWriter"""
     try:
@@ -105,7 +127,7 @@ def merge_pdfs(pdf_paths: list, output_path: str) -> str:
         traceback.print_exc()
         return None
 
-def generate_merged_pdf(report_data: dict, hse_data: dict, output_path: str = None) -> str:
+def generate_merged_pdf(report_data: dict, hse_data: dict, site_data: dict, car_data: dict, output_path: str = None) -> str:
     """
     Generate both Daily Report and HSE Reference PDFs and merge them into one
     
@@ -125,9 +147,10 @@ def generate_merged_pdf(report_data: dict, hse_data: dict, output_path: str = No
             # Generate individual PDFs
             report_pdf = generate_report_pdf(report_data, os.path.join(temp_dir, "report.pdf"))
             hse_pdf = generate_hse_pdf(hse_data, os.path.join(temp_dir, "hse.pdf"))
-            site_pdf = generate_site_pdf(hse_data, os.path.join(temp_dir, "site.pdf"))
+            site_pdf = generate_site_pdf(site_data, os.path.join(temp_dir, "site.pdf"))
+            car_pdf = generate_car_pdf(car_data, os.path.join(temp_dir, "car.pdf"))
             
-            if not report_pdf or not hse_pdf or not site_pdf:
+            if not report_pdf or not hse_pdf or not site_pdf or not car_pdf:
                 print("❌ Failed to generate individual PDFs")
                 return None
             
@@ -140,7 +163,7 @@ def generate_merged_pdf(report_data: dict, hse_data: dict, output_path: str = No
             
             # Merge PDFs
             print("🔄 Merging PDFs...")
-            merged_pdf = merge_pdfs([report_pdf, hse_pdf, site_pdf], output_path)
+            merged_pdf = merge_pdfs([report_pdf, hse_pdf, site_pdf, car_pdf], output_path)
             
             if merged_pdf:
                 print(f"🎉 Successfully created merged PDF: {merged_pdf}")
@@ -166,10 +189,12 @@ def generate_separate_pdfs(report_data: dict, hse_data: dict, site_data: dict, o
     report_path = str(output_dir / f"daily_report_{timestamp}.pdf")
     hse_path = str(output_dir / f"hse_reference_{timestamp}.pdf")
     site_path - str(output_dir / f"site_reference_{timestamp}.pdf")
+    car_path - str(output_dir / f"car_{timestamp}.pdf")
     
     # Generate PDFs
     report_result = generate_report_pdf(report_data, report_path)
     hse_result = generate_hse_pdf(hse_data, hse_path)
     site_result = generate_site_pdf(site_data, site_path)
+    car_result = generate_car_pdf(car_data, car_path)
     
-    return report_result, hse_path, site_path
+    return report_result, hse_path, site_path, car_path

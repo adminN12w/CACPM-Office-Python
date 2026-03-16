@@ -16,9 +16,11 @@ def test_merged_pdf():
     # Get data
     report_data = mock_data
     hse_data = mock_data
+    site_data = mock_data
+    car_data = mock_data
     
     # Generate merged PDF
-    merged_path = generate_merged_pdf(report_data, hse_data)
+    merged_path = generate_merged_pdf(report_data, hse_data, site_data, car_data)
     
     if merged_path:
         print(f"✅ Merged PDF created: {merged_path}")

@@ -239,7 +239,7 @@ def build_activities(data):
 	
 	# Calculate height based on content
 	max_activity_lines = max(len(today_lines), len(next_lines))
-	height_used = 4*mm + 3*mm + (max_activity_lines * 3*mm) + 3*mm
+	height_used = 4*mm + 3*mm + (max_activity_lines * 4*mm) + 3*mm
 	# Header + spacer + data rows + final spacer
 	
 	return flow, height_used
@@ -564,12 +564,12 @@ def build_material_machinery_tables(data, remaining_height):
 	min_data_rows = max_rows
 	empty_rows = max(0, total_rows_that_fit - min_data_rows)
 
-	print(f"Empty rows: {empty_rows}")
-	print(f"Available height: {available_height/mm:.1f}mm")
-	print(f"Fixed space: {fixed_space/mm:.1f}mm") 
-	print(f"Available for data: {available_for_data/mm:.1f}mm")
-	print(f"Total rows that fit: {total_rows_that_fit}")
-	print(f"Min data rows: {min_data_rows}")
+	# print(f"Empty rows: {empty_rows}")
+	# print(f"Available height: {available_height/mm:.1f}mm")
+	# print(f"Fixed space: {fixed_space/mm:.1f}mm") 
+	# print(f"Available for data: {available_for_data/mm:.1f}mm")
+	# print(f"Total rows that fit: {total_rows_that_fit}")
+	# print(f"Min data rows: {min_data_rows}")
 
 	# 1. Main Headers - "Materials" and "Equipment"
 	main_header_table = Table([

@@ -124,7 +124,7 @@ def write_footers(entry): # Removed the 'footer_table' argument
         
     return footer_content # Just return the list!
 
-def process_and_insert_images(entry, image_cache=None): # Removed image_table arg
+def process_and_insert_images(entry, image_cache=None, img_width=75*mm, img_height=53*mm):
     if image_cache is None:
         image_cache = {}
     
@@ -140,12 +140,10 @@ def process_and_insert_images(entry, image_cache=None): # Removed image_table ar
                 if img_bytes:
                     # 1. Open with PIL
                     pil_img = PILImage.open(io.BytesIO(img_bytes))
-                    img_width, img_height = pil_img.size
-                    aspect_ratio = img_width / img_height
                     
                     # 2. Calculate Dimensions
-                    target_height = 53*mm
-                    target_width = 75*mm
+                    target_height = img_height
+                    target_width = img_width
                     
                     # 3. Resize
                     resized_img = pil_img.resize((int(target_width), int(target_height)), PILImage.Resampling.LANCZOS)
@@ -208,7 +206,7 @@ def get_image_bytes(img_source, image_cache):
         print(f"DEBUG: File reading failed: {e}")
         return None
 
-def create_section_header(title, background_color=None, is_continued=False):
+def create_section_header(title, background_color=None, is_continued=False, col_width=190*mm, row_height=6*mm):
     """
     Creates a section header table.
     """
@@ -216,7 +214,7 @@ def create_section_header(title, background_color=None, is_continued=False):
         title = f"{title} (Continued)"
     
     header_table = Table([[Paragraph(f"{title}", section_header_style)]], 
-                        colWidths=[190*mm], rowHeights=[6*mm])
+                        colWidths=[col_width], rowHeights=[row_height])
     header_table.setStyle(TableStyle([
         ('LEFTPADDING', (0, 0), (-1, -1), 0),
         ('RIGHTPADDING', (0, 0), (-1, -1), 0),

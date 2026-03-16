@@ -7,7 +7,7 @@ mock_data = {
     "tempPM": "12",
     "location": "Phnom Joch",
     "createdBy": "John Doe",
-    "activityToday": "1. Excavation for foundation footings at Sector 4.\n2. Installation of temporary drainage system to prevent flooding.\n3. Steel reinforcement bars delivery and inspection.\n4. Site clearing and waste management disposal to authorized dumping ground.\n5. Emergency meeting regarding upcoming weather warning and site safety protocols.\n5. Emergency meeting regarding upcoming weather warning and site safety protocols.\n5. Emergency meeting regarding upcoming weather warning and site safety protocols.\n5. Emergency meeting regarding upcoming weather warning and site safety protocols.\n5. Emergency meeting regarding upcoming weather warning and site safety protocols.\n5. Emergency meeting regarding upcoming weather warning and site safety protocols.\n5. Emergency meeting regarding upcoming weather warning and site safety protocols.",
+    "activityToday": "1. Excavation for foundation footings at Sector 4.\n2. Installation of temporary drainage system to prevent flooding.\n3. Steel reinforcement bars delivery and inspection.\n4. Site clearing.\n5. Emergency meeting regarding upcoming weather warning and site safety protocols.\n5. Emergency meeting regarding upcoming weather warning and site safety protocols.\n5. Emergency meeting regarding upcoming weather warning and site safety protocols.\n5. Emergency meeting regarding upcoming weather warning and site safety protocols.\n5. Emergency meeting regarding upcoming weather warning and site safety protocols.\n5. Emergency meeting regarding upcoming weather warning and site safety protocols.\n5. Emergency meeting regarding upcoming weather warning and site safety protocols.",
     "workPlanNextDay": "This is a test\nTest",
     "managementTeam": [
         {
@@ -153,5 +153,73 @@ mock_data = {
                 "AMSN"
             ]
         }
-    ]
+    ],
+    "photo_groups": [
+        {
+            "date": "2026-02-03",
+            "images": [
+                "C:/Users/USER/Pictures/horse1.jpg",
+                ""
+            ],
+            "footers": [
+                "CARRR",
+                "AS"
+            ]
+        },
+        {
+            "date": "2026-02-06",
+            "images": [
+                "C:/Users/USER/Pictures/horse1.jpg",
+                "C:/Users/USER/Pictures/horse1.jpg"
+            ],
+            "footers": [
+                "JAaok",
+                "OKQS"
+            ]
+        },
+        {
+            "date": "2026-02-06",
+            "images": [
+                "C:/Users/USER/Pictures/horse1.jpg",
+                "C:/Users/USER/Pictures/horse1.jpg"
+            ],
+            "footers": [
+                "JAaok",
+                "OKQS"
+            ]
+        },
+        {
+            "date": "2026-02-06",
+            "images": [
+                "C:/Users/USER/Pictures/horse1.jpg",
+                "C:/Users/USER/Pictures/horse1.jpg"
+            ],
+            "footers": [
+                "JAaok",
+                "OKQS"
+            ]
+        },
+        {
+            "date": "2026-02-06",
+            "images": [
+                "C:/Users/USER/Pictures/horse1.jpg",
+                "C:/Users/USER/Pictures/horse1.jpg"
+            ],
+            "footers": [
+                "JAaok",
+                "OKQS"
+            ]
+        },
+        {
+            "date": "2026-02-06",
+            "images": [
+                "C:/Users/USER/Pictures/horse1.jpg",
+                "C:/Users/USER/Pictures/horse1.jpg"
+            ],
+            "footers": [
+                "JAaok",
+                "OKQS"
+            ]
+        }
+    ],
 }
