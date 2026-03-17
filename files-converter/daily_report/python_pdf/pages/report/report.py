@@ -89,7 +89,7 @@ def build_header(data):
 	# Create a table for logo positioning
 	# Left cell: KOICA logo, Right cell: CACPM logo
 	# Calculate the middle gap to fill the page (approx 160mm total)
-	page_width = 160*mm 
+	page_width = 190*mm 
 	left_w = 28.9*mm
 	right_w = 25.2*mm
 	middle_w = page_width - left_w - right_w
@@ -137,7 +137,7 @@ def build_header(data):
 	]
 
 	# Split the 190mm width (e.g., 110mm for left, 80mm for right)
-	info_col_widths = [80*mm, 80*mm]
+	info_col_widths = [95*mm, 95*mm]
 	
 	# Wrap strings in Paragraphs to respect your styles
 	info_table_content = []
@@ -159,7 +159,7 @@ def build_header(data):
 	]))
 
 	flow.append(info_table)
-	flow.append(Spacer(1, 1*mm))
+	flow.append(Spacer(1, 2*mm))
 	
 	# Calculate approximate height used
 	height_used = 15*mm  # Logo table (12.9mm max)
@@ -176,7 +176,7 @@ def build_activities(data):
 	# 1. Header Table (Now exactly 2 columns)
 	header_table = Table(
 		[["Today's Activities", "Work Plan Next Day"]], 
-		colWidths=[80*mm, 80*mm],
+		colWidths=[95*mm, 95*mm],
 		rowHeights=[4*mm]
 	)
 
@@ -227,7 +227,7 @@ def build_activities(data):
 			])
 
 	# 4. Build Data Table (Matched to 2 columns)
-	activities_data_table = Table(table_data, colWidths=[80*mm, 80*mm])
+	activities_data_table = Table(table_data, colWidths=[95*mm, 95*mm])
 	
 	activities_data_table.setStyle(TableStyle([
 			('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
@@ -244,8 +244,8 @@ def build_activities(data):
 	
 	# Calculate height based on content
 	max_activity_lines = max(len(today_lines), len(next_lines))
-	height_used = 4*mm + 3*mm + (max_activity_lines * 4*mm) + 3*mm
-	# Header + spacer + data rows + final spacer
+	height_used = 4*mm + (max_activity_lines * 4*mm)
+	# Header + data rows
 	
 	return flow, height_used
 
@@ -274,7 +274,7 @@ def build_team_tables(data):
 	# 1. Main Header - "Manpower" (spans all columns)
 	header_table = Table(
 		[["Manpower"]], 
-		colWidths=[160*mm],
+		colWidths=[190*mm],
 		rowHeights=[4*mm]
 	)  # Full width
 
@@ -305,7 +305,7 @@ def build_team_tables(data):
 		[["Description", "Up to Previous", "Today", "Accumulated", 
 			"Description", "Up to Previous", "Today", "Accumulated"]
 		], 
-		colWidths=[34*mm, 18*mm, 10*mm, 18*mm, 34*mm, 18*mm, 10*mm, 18*mm],
+		colWidths=[40*mm, 21*mm, 13*mm, 21*mm, 40*mm, 21*mm, 13*mm, 21*mm],
 		rowHeights=[4*mm]
 	)
 
@@ -331,7 +331,7 @@ def build_team_tables(data):
 	# 3. Sub Headers - "Management Team" and "Site Team"
 	sub_header_table = Table(
 		[["Management Team", "Site Team"]], 
-		colWidths=[80*mm, 80*mm],
+		colWidths=[95*mm, 95*mm],
 		rowHeights=[4*mm]
 	)
 
@@ -445,7 +445,7 @@ def build_team_tables(data):
 	rows_height = [4*mm] * len(team_data)
 	data_table = Table(
 		team_data, 
-		colWidths=[34*mm, 18*mm, 10*mm, 18*mm, 34*mm, 18*mm, 10*mm, 18*mm],
+		colWidths=[40*mm, 21*mm, 13*mm, 21*mm, 40*mm, 21*mm, 13*mm, 21*mm],
 		rowHeights=rows_height
 	)
 
@@ -503,7 +503,7 @@ def build_team_tables(data):
 	# Use the EXACT same colWidths as your data_table so vertical lines match
 	total_table = Table(
 		total_table_data, 
-		colWidths=[34*mm, 18*mm, 10*mm, 18*mm, 34*mm, 18*mm, 10*mm, 18*mm]
+		colWidths=[40*mm, 21*mm, 13*mm, 21*mm, 40*mm, 21*mm, 13*mm, 21*mm],
 	)
 	
 	total_table.setStyle(TableStyle([
@@ -523,9 +523,9 @@ def build_team_tables(data):
 	mgmt_team = data.get('managementTeam', [])
 	work_team_interior = data.get('workingTeamInterior', [])
 	work_team_mep = data.get('workingTeamMEP', [])
-	max_team_rows = len(mgmt_team) + len(work_team_interior) + len(work_team_mep)
-	height_used = 4*mm + 4*mm + (max_team_rows * 4*mm) + 4*mm + 6*mm
-	# Main header + column headers + data rows + total + spacer
+	max_team_rows = max((len(mgmt_team) + len(work_team_mep) + 1), len(work_team_interior))
+	height_used = 4*mm + 4*mm + 4*mm + (max_team_rows * 4*mm) + 4*mm
+	# Main header + Sub header + column headers + data rows + total
 	
 	return flow, height_used
 
@@ -542,8 +542,8 @@ def build_material_machinery_tables(data, remaining_height):
 	available_height = remaining_height
 
 	# Calculate required space for headers, total, footer
-	header_height = 4*mm + 0.5*mm + 4*mm  # Main header + column header
-	total_height = 4*mm + 1*mm  # Total row + spacer  
+	header_height = 4*mm + 4*mm  # Main header + column header
+	total_height = 4*mm  # Total row
 	footer_height = 4*mm  # Footer
 	fixed_space = header_height + total_height + footer_height
 
@@ -567,7 +567,7 @@ def build_material_machinery_tables(data, remaining_height):
 	# 1. Main Headers - "Materials" and "Equipment"
 	main_header_table = Table([
 			["Materials", "Equipment"]
-	], colWidths=[80*mm, 80*mm])
+	], colWidths=[95*mm, 95*mm])
 	
 	main_header_table.setStyle(TableStyle([
 			('BACKGROUND', (0, 0), (1, 0), colors.HexColor('#657C9C')),
@@ -588,7 +588,7 @@ def build_material_machinery_tables(data, remaining_height):
 	col_headers = Table([
 			["Description", "Unit", "Up to Previous", "Today", "Accumulated",
 				"Description", "Unit", "Up to Previous", "Today", "Accumulated"]
-	], colWidths=[22*mm, 12*mm, 18*mm, 10*mm, 18*mm, 22*mm, 12*mm, 18*mm, 10*mm, 18*mm],
+	], colWidths=[30*mm, 10*mm, 21*mm, 13*mm, 21*mm, 30*mm, 10*mm, 21*mm, 13*mm, 21*mm],
 			rowHeights=[4*mm])
 	
 	col_headers.setStyle(TableStyle([
@@ -655,14 +655,16 @@ def build_material_machinery_tables(data, remaining_height):
 			mach_row = ["", "", "", "", ""]
 			mat_mach_data.append(mat_row + mach_row)
 	
+	# Comment out for now (Might need it if row gets too narrow for long text)
 	# Set row heights (None for data rows, 4mm for empty rows)
-	row_heights = [None] * max_rows + [4*mm] * empty_rows
+	# row_heights = [None] * max_rows + [4*mm] * empty_rows
 
 	# 4. Data Table
 	data_table = Table(
 			mat_mach_data, 
-			colWidths=[22*mm, 12*mm, 18*mm, 10*mm, 18*mm, 22*mm, 12*mm, 18*mm, 10*mm, 18*mm],
-			rowHeights=row_heights
+			colWidths=[30*mm, 10*mm, 21*mm, 13*mm, 21*mm, 30*mm, 10*mm, 21*mm, 13*mm, 21*mm],
+			# rowHeights=row_heights
+			rowHeights=4*mm
 	)
 	
 	data_table.setStyle(TableStyle([
@@ -692,7 +694,7 @@ def build_material_machinery_tables(data, remaining_height):
 	
 	total_table = Table(
 			total_table_data,
-			colWidths=[22*mm, 12*mm, 18*mm, 10*mm, 18*mm, 22*mm, 12*mm, 18*mm, 10*mm, 18*mm]
+			colWidths=[30*mm, 10*mm, 21*mm, 13*mm, 21*mm, 30*mm, 10*mm, 21*mm, 13*mm, 21*mm],
 	)
 	
 	total_table.setStyle(TableStyle([
@@ -710,7 +712,7 @@ def build_material_machinery_tables(data, remaining_height):
 
 	footer_row = Table(
 		[[""]], 
-		colWidths=[160*mm],
+		colWidths=[190*mm],
 		rowHeights=[4*mm]
 	)  # Full width
 
@@ -729,35 +731,39 @@ def fill_report_pdf(output_path, data):
 
 	# 2. Print the width in Millimeters (A4 is 210mm)
 	# print(f"Page Width in mm: {A4[0] / mm:.2f}mm")
-	# print(f"Page Width in mm: {A4[1] / mm:.2f}mm")
+	# print(f"Page Height in mm: {A4[1] / mm:.2f}mm")
 
 	doc = SimpleDocTemplate(
 		output_path,
 		pagesize=(A4),
-		rightMargin=40*mm,
-		leftMargin=40*mm,
+		rightMargin=20*mm,
+		leftMargin=20*mm,
 		topMargin=10*mm,
 		bottomMargin=10*mm
 	)
 	flow = []
 	cumulative_height = 0
-	page_height = 297*mm - 20*mm
+	page_height = 297*mm
 	
 	# Build sections and track height
 	header_flow, header_height = build_header(data)
 	flow.extend(header_flow)
 	cumulative_height += header_height
+	# print("Header Used Height", header_height/mm, "mm")
 	
 	activities_flow, activities_height = build_activities(data)
 	flow.extend(activities_flow)
 	cumulative_height += activities_height
+	# print("Activities Used Height", activities_height/mm, "mm")
 	
 	team_flow, team_height = build_team_tables(data)
 	flow.extend(team_flow)
 	cumulative_height += team_height
+	# print("Team Used Height", team_height/mm, "mm")
 	
 	# Calculate remaining height for materials/machinery
 	remaining_height = page_height - cumulative_height
+	# print("Remaining Height: ", remaining_height/mm, "mm")
 
 	# Build materials/machinery with accurate space calculation
 	mat_mach_flow = build_material_machinery_tables(data, remaining_height)
