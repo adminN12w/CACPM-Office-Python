@@ -11,7 +11,7 @@ from ..hse_reference.hse_helpers import (
     footer_table_style
 )
 
-def fill_site_pdf(output_path, reference_entries, hse_title="PHOTO REFERENCE"):
+def fill_site_pdf(output_path, reference_entries, site_title="SITE ACTIVITY PHOTOS"):
     doc = SimpleDocTemplate(
         output_path,
         pagesize=(A4),
@@ -25,7 +25,7 @@ def fill_site_pdf(output_path, reference_entries, hse_title="PHOTO REFERENCE"):
     image_cache = {}
     
     # 1. Main title header
-    header_table = create_section_header(hse_title, '#BFBFBF')
+    header_table = create_section_header(site_title, '#BFBFBF')
     flow.append(header_table)
 
     current_section = None

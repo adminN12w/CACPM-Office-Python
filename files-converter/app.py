@@ -333,59 +333,43 @@ def generate_reference_pdf():
 @authenticate_token
 @limiter.limit("5 per minute")
 def generate_combined_pdf():
+    if not request.is_json:
+        return jsonify({"error": "Invalid JSON format"}), 400
+
+    data = request.json.get('data')
+
+    if data is None:
+        return jsonify({"error": "Missing 'data' field"}), 400
+    if not isinstance(data, dict):
+        return jsonify({"error": "'data' must be an object"}), 400
+
     try:
-        if not request.json:
-            return "Invalid JSON format", 400
-        if 'data' not in request.json:
-            return "Missing 'data' field", 400
-        if not isinstance(request.json['data'], dict):
-            return "'data' must be an object", 400
-
-        payload = request.json
-        data = payload.get('data')
-
-        # Validate user ownership of data
         validate_user_ownership(data)
-        app.logger.info(f"Combined PDF generation: UserID={request.user.get('userId')}")
-        
-        try:
-            # Use the PDF engine to generate merged PDF directly
-            from daily_report.python_pdf.engine import generate_merged_pdf
-            
-            # Generate merged PDF using the engine
-            with tempfile.TemporaryDirectory() as temp_dir:
-                output_path = os.path.join(temp_dir, "combined_report.pdf")
-                
-                # Generate the merged PDF
-                merged_path = generate_merged_pdf(
-                    report_data=data,
-                    hse_data=data,
-                    site_data=data,
-                    car_data=data,
-                    output_path=output_path
-                )
-                
-                if merged_path and os.path.exists(merged_path):
-                    # Read the generated PDF and return it
-                    with open(merged_path, 'rb') as f:
-                        pdf_bytes = f.read()
-                    
-                    return send_file(
-                        io.BytesIO(pdf_bytes),
-                        as_attachment=True,
-                        download_name="Full_Combined_Report.pdf",
-                        mimetype="application/pdf"
-                    )
-                else:
-                    return "PDF generation failed", 500
-                    
-        except Exception as e:
-            app.logger.error(f"PDF engine error: {str(e)}")
-            return "PDF generation failed", 500
-        
     except Exception as e:
-        app.logger.error(f"Combined PDF generation error: {str(e)}")
-        return jsonify({"error": "Combined PDF generation failed"}), 401
+        app.logger.warning(f"Ownership validation failed: {e}")
+        return jsonify({"error": "Unauthorized"}), 401
+
+    app.logger.info(f"Combined PDF generation: UserID={request.user.get('userId')}")
+
+    buf = io.BytesIO()
+    try:
+        success = generate_merged_pdf(data=data, output_path=buf)
+
+        if not success:
+            return jsonify({"error": "PDF generation failed"}), 500
+
+        buf.seek(0)
+        return send_file(
+            buf,
+            as_attachment=True,
+            download_name="Full_Combined_Report.pdf",
+            mimetype="application/pdf"
+        )
+
+    except Exception as e:
+        app.logger.error(f"PDF generation error: {e}", exc_info=True)
+        buf.close()
+        return jsonify({"error": "PDF generation failed"}), 500
 
 if __name__ == "__main__":
     # Note: Using your port 5001 as per your original code

@@ -654,17 +654,11 @@ def build_material_machinery_tables(data, remaining_height):
 			mat_row = ["", "", "", "", ""]
 			mach_row = ["", "", "", "", ""]
 			mat_mach_data.append(mat_row + mach_row)
-	
-	# Comment out for now (Might need it if row gets too narrow for long text)
-	# Set row heights (None for data rows, 4mm for empty rows)
-	# row_heights = [None] * max_rows + [4*mm] * empty_rows
 
 	# 4. Data Table
 	data_table = Table(
 			mat_mach_data, 
 			colWidths=[30*mm, 10*mm, 21*mm, 13*mm, 21*mm, 30*mm, 10*mm, 21*mm, 13*mm, 21*mm],
-			# rowHeights=row_heights
-			rowHeights=4*mm
 	)
 	
 	data_table.setStyle(TableStyle([
@@ -677,6 +671,7 @@ def build_material_machinery_tables(data, remaining_height):
 			('RIGHTPADDING', (0, 0), (9, -1), 2*mm),
 			('TOPPADDING', (0, 0), (9, -1), 0.5*mm),
 			('BOTTOMPADDING', (0, 0), (9, -1), 1*mm),
+			('LEADING', (0, 0), (-1, -1), 6), 
 	]))
 	
 	flow.append(data_table)

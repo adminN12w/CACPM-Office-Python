@@ -10,12 +10,18 @@ from pathlib import Path
 from datetime import datetime
 from pypdf import PdfWriter, PdfReader  # Changed from PdfMerger to PdfWriter
 import shutil
+import logging
+import io
+
+from .pages.report.report import fill_report_pdf
+from .pages.hse_reference.hse import fill_hse_pdf
+from .pages.site_reference.site import fill_site_pdf
+from .pages.car.car import fill_car_pdf
+
 
 def generate_report_pdf(report_data: dict, output_path: str = None) -> str:
     """Generate Daily Report PDF from provided data"""
     try:
-        from .pages.report.report import fill_report_pdf
-        
         # Set default output path if not provided
         if output_path is None:
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -36,8 +42,6 @@ def generate_report_pdf(report_data: dict, output_path: str = None) -> str:
 def generate_hse_pdf(hse_data: dict, output_path: str = None) -> str:
     """Generate HSE Reference PDF from provided data"""
     try:
-        from .pages.hse_reference.hse import fill_hse_pdf
-        
         # Set default output path if not provided
         if output_path is None:
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -58,8 +62,6 @@ def generate_hse_pdf(hse_data: dict, output_path: str = None) -> str:
 def generate_site_pdf(site_data: dict, output_path: str = None) -> str:
     """Generate Site Reference PDF from provided data"""
     try:
-        from .pages.site_reference.site import fill_site_pdf
-        
         # Set default output path if not provided
         if output_path is None:
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -79,9 +81,7 @@ def generate_site_pdf(site_data: dict, output_path: str = None) -> str:
 
 def generate_car_pdf(car_data: dict, output_path: str = None) -> str:
     """Generate Car PDF from provided data"""
-    try:
-        from .pages.car.car import fill_car_pdf
-        
+    try:  
         # Set default output path if not provided
         if output_path is None:
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -127,55 +127,41 @@ def merge_pdfs(pdf_paths: list, output_path: str) -> str:
         traceback.print_exc()
         return None
 
-def generate_merged_pdf(report_data: dict, hse_data: dict, site_data: dict, car_data: dict, output_path: str = None) -> str:
-    """
-    Generate both Daily Report and HSE Reference PDFs and merge them into one
-    
-    Args:
-        report_data: Dictionary containing daily report data
-        hse_data: Dictionary containing HSE reference data with 'entries' and 'title'
-        output_path: Optional output path for merged PDF
-    
-    Returns:
-        Path to the merged PDF file
-    """
+def generate_merged_pdf(data: dict, output_path: str) -> str:
+    logger = logging.getLogger(__name__)
+
+    sections = [
+        (fill_report_pdf, (data,), {}),
+        (fill_hse_pdf,    (data.get('hse', []),), {'hse_title': data.get('hse_title', 'PHOTO REFERENCE')}),
+        (fill_site_pdf,   (data.get('site_ref', []),), {'site_title': data.get('site_title', 'SITE ACTIVITY PHOTOS')}),
+        (fill_car_pdf,    (data.get('photo_groups', []),), {}),
+    ]
+
+    writer = PdfWriter()
+
+    for build_fn, args, kwargs in sections:
+        buf = io.BytesIO()
+        try:
+            build_fn(buf, *args, **kwargs)
+            buf.seek(0)
+
+            if buf.getbuffer().nbytes == 0:
+                logger.error(f"{build_fn.__name__} produced empty output")
+                return None
+
+            writer.append(buf)
+
+        except Exception as e:
+            logger.error(f"{build_fn.__name__} failed: {e}", exc_info=True)
+            return None
+        finally:
+            buf.close()  # free image memory before next section builds
+
     try:
-        # Create temporary directory for individual PDFs
-        with tempfile.TemporaryDirectory() as temp_dir:
-            # print("🔄 Generating individual PDFs...")
-            
-            # Generate individual PDFs
-            report_pdf = generate_report_pdf(report_data, os.path.join(temp_dir, "report.pdf"))
-            hse_pdf = generate_hse_pdf(hse_data, os.path.join(temp_dir, "hse.pdf"))
-            site_pdf = generate_site_pdf(site_data, os.path.join(temp_dir, "site.pdf"))
-            car_pdf = generate_car_pdf(car_data, os.path.join(temp_dir, "car.pdf"))
-            
-            if not report_pdf or not hse_pdf or not site_pdf or not car_pdf:
-                print("❌ Failed to generate individual PDFs")
-                return None
-            
-            # Set output path for merged PDF
-            if output_path is None:
-                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-                output_dir = Path("output")
-                output_dir.mkdir(exist_ok=True)
-                output_path = str(output_dir / f"merged_report_{timestamp}.pdf")
-            
-            # Merge PDFs
-            # print("🔄 Merging PDFs...")
-            merged_pdf = merge_pdfs([report_pdf, hse_pdf, site_pdf, car_pdf], output_path)
-            
-            if merged_pdf:
-                print(f"🎉 Successfully created merged PDF: {merged_pdf}")
-                return merged_pdf
-            else:
-                print("❌ Failed to merge PDFs")
-                return None
-                
+        writer.write(output_path)  # write directly into route's buffer
+        return True
     except Exception as e:
-        print(f"❌ Error in generate_merged_pdf: {e}")
-        import traceback
-        traceback.print_exc()
+        logger.error(f"Final PDF write failed: {e}", exc_info=True)
         return None
 
 def generate_separate_pdfs(report_data: dict, hse_data: dict, site_data: dict, output_dir: Path = None) -> tuple:

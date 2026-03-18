@@ -7,6 +7,10 @@ import io
 import base64
 from PIL import Image as PILImage
 from .config import *
+import hashlib
+
+DPI = 96
+MM_TO_PX = DPI / 25.4  # 1mm in pixels at 96dpi
 
 # Get standard styles
 styles = getSampleStyleSheet()
@@ -127,84 +131,91 @@ def write_footers(entry): # Removed the 'footer_table' argument
 def process_and_insert_images(entry, image_cache=None, img_width=75*mm, img_height=53*mm):
     if image_cache is None:
         image_cache = {}
-    
+
     images = entry.get("images", [])
     image_content = []
-    
-    for idx, img_source in enumerate(images[:2]):
+
+    target_width_px  = int((img_width  / mm) * MM_TO_PX)
+    target_height_px = int((img_height / mm) * MM_TO_PX)
+
+    for img_source in images[:2]:
         if not img_source:
             image_content.append(Paragraph("N/A", na_style))
-        else:
-            try:
-                img_bytes = get_image_bytes(img_source, image_cache)
-                if img_bytes:
-                    # 1. Open with PIL
-                    pil_img = PILImage.open(io.BytesIO(img_bytes))
-                    
-                    # 2. Calculate Dimensions
-                    target_height = img_height
-                    target_width = img_width
-                    
-                    # 3. Resize
-                    resized_img = pil_img.resize((int(target_width), int(target_height)), PILImage.Resampling.LANCZOS)
-                    
-                    # 4. Save to Bytes for ReportLab
-                    img_buffer = io.BytesIO()
-                    resized_img.save(img_buffer, format='PNG')
-                    img_buffer.seek(0) # IMPORTANT: Reset buffer pointer
-                    
-                    # 5. Create ReportLab Flowable
-                    # Use the buffer directly in the Image constructor
-                    reportlab_img = Image(img_buffer, width=target_width, height=target_height)
-                    reportlab_img.hAlign = 'CENTER'
-                    image_content.append(reportlab_img)
-                else:
+            continue
+
+        try:
+            cache_key = _make_cache_key(img_source, target_width_px, target_height_px)
+
+            if cache_key in image_cache:
+                # Cache hit — already resized JPEG bytes, skip all processing
+                jpeg_bytes = image_cache[cache_key]
+            else:
+                # Cache miss — full pipeline
+                raw_bytes = get_image_bytes(img_source)
+                if not raw_bytes:
                     image_content.append(Paragraph("N/A", na_style))
-            except Exception as e:
-                print(f"DEBUG Error: {e}")
-                image_content.append(Paragraph("N/A", na_style))
-    
-    # Fill remaining slots
+                    continue
+
+                pil_img = PILImage.open(io.BytesIO(raw_bytes))
+
+                if pil_img.mode in ("RGBA", "P"):
+                    pil_img = pil_img.convert("RGB")
+
+                resized = pil_img.resize((target_width_px, target_height_px), PILImage.Resampling.LANCZOS)
+
+                img_buffer = io.BytesIO()
+                resized.save(img_buffer, format='JPEG', quality=75, optimize=True)
+                jpeg_bytes = img_buffer.getvalue()
+
+                # Cache the final JPEG bytes — not the raw source
+                image_cache[cache_key] = jpeg_bytes
+
+            img_buffer = io.BytesIO(jpeg_bytes)
+            reportlab_img = Image(img_buffer, width=img_width, height=img_height)
+            reportlab_img.hAlign = 'CENTER'
+            image_content.append(reportlab_img)
+
+        except Exception as e:
+            app.logger.error(f"Image processing error: {e}", exc_info=True)
+            image_content.append(Paragraph("N/A", na_style))
+
     while len(image_content) < 2:
         image_content.append(Paragraph("N/A", na_style))
-        
+
     return image_content[:2]
 
-def get_image_bytes(img_source, image_cache):
+def get_image_bytes(img_source):
     """
-    Retrieves image bytes from various sources (base64, file path).
+    Retrieves raw image bytes from base64 or file path.
+    No caching here — caller handles cache after processing.
     """
-    
-    if img_source is None or img_source == "":
-        print("DEBUG: Empty image source, returning None")
+    if not img_source:
         return None
-    
-    # Check cache first
-    cache_key = str(img_source)
-    if cache_key in image_cache:
-        return image_cache[cache_key]
-    
-    # Handle base64 images
+
+    # Handle base64
     if isinstance(img_source, str) and img_source.startswith("data:image/"):
         try:
-            # Extract the base64 part
-            header, encoded = img_source.split(",", 1)
-            img_bytes = base64.b64decode(encoded)
-            image_cache[cache_key] = img_bytes
-            return img_bytes
-        except Exception as e:
-            print(f"DEBUG: Base64 decoding failed: {e}")
+            _, encoded = img_source.split(",", 1)
+            return base64.b64decode(encoded)
+        except Exception:
             return None
-    
+
     # Handle file paths
     try:
         with open(img_source, 'rb') as f:
-            img_bytes = f.read()
-        image_cache[cache_key] = img_bytes
-        return img_bytes
-    except Exception as e:
-        print(f"DEBUG: File reading failed: {e}")
+            return f.read()
+    except Exception:
         return None
+
+def _make_cache_key(img_source: str, width_px: int, height_px: int) -> str:
+    """Small hash key — avoids storing huge base64 strings as dict keys."""
+    if img_source.startswith("data:image/"):
+        # Hash the base64 content, not the full string
+        _, encoded = img_source.split(",", 1)
+        content_hash = hashlib.md5(encoded.encode()).hexdigest()
+    else:
+        content_hash = img_source  # file path is already short
+    return f"{content_hash}_{width_px}_{height_px}"
 
 def create_section_header(title, background_color=None, is_continued=False, col_width=190*mm, row_height=6*mm):
     """
