@@ -5,6 +5,7 @@ from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import Image
 import io
 import base64
+import requests
 from PIL import Image as PILImage
 from .config import *
 import hashlib
@@ -186,11 +187,20 @@ def process_and_insert_images(entry, image_cache=None, img_width=75*mm, img_heig
 
 def get_image_bytes(img_source):
     """
-    Retrieves raw image bytes from base64 or file path.
+    Retrieves raw image bytes from base64, file path, or HTTP/HTTPS URL.
     No caching here — caller handles cache after processing.
     """
     if not img_source:
         return None
+
+    # Handle HTTP/HTTPS URLs (e.g., Supabase public URLs)
+    if isinstance(img_source, str) and (img_source.startswith("http://") or img_source.startswith("https://")):
+        try:
+            response = requests.get(img_source, timeout=10)
+            response.raise_for_status()
+            return response.content
+        except Exception:
+            return None
 
     # Handle base64
     if isinstance(img_source, str) and img_source.startswith("data:image/"):

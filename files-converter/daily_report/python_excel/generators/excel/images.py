@@ -4,6 +4,7 @@ from io import BytesIO
 from openpyxl.drawing.image import Image as XLImage
 from openpyxl.drawing.spreadsheet_drawing import TwoCellAnchor, AnchorMarker
 import base64
+import requests
 from openpyxl.styles import Font, Alignment
 from ..common.helpers import write_to_merged_safe
 
@@ -69,7 +70,12 @@ def process_and_insert_images(ws, entry, image_cache, image_row, data_columns, w
         # 1. Get raw bytes into cache if needed
         if img_source not in image_cache:
             try:
-                if isinstance(img_source, str) and img_source.startswith("data:image"):
+                # Handle HTTP/HTTPS URLs (e.g., Supabase public URLs)
+                if isinstance(img_source, str) and (img_source.startswith("http://") or img_source.startswith("https://")):
+                    response = requests.get(img_source, timeout=10)
+                    response.raise_for_status()
+                    image_cache[img_source] = response.content
+                elif isinstance(img_source, str) and img_source.startswith("data:image"):
                     header, b64data = img_source.split(",", 1)
                     image_cache[img_source] = base64.b64decode(b64data)
                 elif isinstance(img_source, str) and os.path.exists(img_source):
