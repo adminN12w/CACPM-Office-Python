@@ -29,3 +29,4 @@ gunicorn==21.2.0
 redis==5.0.1
 pypdf>=4.0.0
 requests>=2.31.0
+XlsxWriter==3.2.0

@@ -15,6 +15,10 @@ from daily_report.python_excel.generators.excel.engine import generate_full_repo
 from daily_report.python_excel.generators.excel.writer import save_to_memory
 from daily_report.python_pdf.engine import generate_merged_pdf
 
+# Import purchase request excel builder
+from purchase_request.pr_excel.engine import generate_pr_excel
+from purchase_request.pr_pdf.engine import generate_pr_pdf
+
 # Add this import at the top
 # from daily_report.python_pdf.converter import excel_to_pdf
 import tempfile  # For temporary file handling
@@ -370,6 +374,76 @@ def generate_combined_pdf():
         app.logger.error(f"PDF generation error: {e}", exc_info=True)
         buf.close()
         return jsonify({"error": "PDF generation failed"}), 500
+
+@app.route("/generate-pr-excel", methods=["POST"])
+@authenticate_token
+@limiter.limit("5 per minute")
+def generate_pr_excel_endpoint():
+    if not request.is_json:
+        return jsonify({"error": "Invalid JSON format"}), 400
+
+    data = request.json
+
+    if data is None:
+        return jsonify({"error": "No data provided"}), 400
+    if not isinstance(data, dict):
+        return jsonify({"error": "Data must be an object"}), 400
+
+    try:
+        validate_user_ownership(data)
+    except Exception as e:
+        app.logger.warning(f"Ownership validation failed: {e}")
+        return jsonify({"error": "Unauthorized"}), 401
+
+    app.logger.info(f"PR Excel generation: UserID={request.user.get('userId')}")
+
+    try:
+        excel_file = generate_pr_excel(data=data)
+        return send_file(
+            excel_file,
+            as_attachment=True,
+            download_name="Purchase_Request.xlsx",
+            mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
+
+    except Exception as e:
+        app.logger.error(f"Excel generation error: {e}", exc_info=True)
+        return jsonify({"error": "Excel generation failed"}), 500
+
+@app.route("/generate-pr-pdf", methods=["POST"])
+@authenticate_token
+@limiter.limit("5 per minute")
+def generate_pr_pdf_endpoint():
+    if not request.is_json:
+        return jsonify({"error": "Invalid JSON format"}), 400
+
+    data = request.json
+
+    if data is None:
+        return jsonify({"error": "No data provided"}), 400
+    if not isinstance(data, dict):
+        return jsonify({"error": "Data must be an object"}), 400
+
+    try:
+        validate_user_ownership(data)
+    except Exception as e:
+        app.logger.warning(f"Ownership validation failed: {e}")
+        return jsonify({"error": "Unauthorized"}), 401
+
+    app.logger.info(f"PR Excel generation: UserID={request.user.get('userId')}")
+
+    try:
+        pdf_file = generate_pr_pdf(data=data)
+        return send_file(
+            pdf_file,
+            as_attachment=True,
+            download_name="Purchase_Request.pdf",
+            mimetype="application/pdf"
+        )
+
+    except Exception as e:
+        app.logger.error(f"PDF generation error: {e}", exc_info=True)
+        return jsonify({"error": "Excel generation failed"}), 500
 
 if __name__ == "__main__":
     # Note: Using your port 5001 as per your original code
