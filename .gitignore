@@ -1,4 +1,6 @@
 .venv/
+.venv-window/
+.venv-linux/
 
 # Byte-compiled / cache
 __pycache__/

@@ -9,19 +9,20 @@ if %errorlevel% neq 0 (
     exit /b
 )
 
-REM Check if the .venv folder already exists
-if not exist ".venv" (
-    echo Creating virtual environment using system default Python...
-    python -m venv .venv
+REM Check for the SPECIFIC Windows venv folder
+REM Change ".venv" to ".venv-window" here
+if not exist ".venv-window" (
+    echo Creating Windows-specific virtual environment...
+    python -m venv .venv-window
 ) else (
-    echo Virtual environment already exists. Skipping creation...
+    echo Windows virtual environment already exists.
 )
 
-REM Activate the virtual environment
-if exist ".venv\Scripts\activate.bat" (
-    call .venv\Scripts\activate.bat
+REM Activate using the CORRECT path
+if exist ".venv-window\Scripts\activate.bat" (
+    call ".venv-window\Scripts\activate.bat"
 ) else (
-    echo Error: Virtual environment found but activation script is missing.
+    echo Error: Activation script missing in .venv-window.
     pause
     exit /b
 )

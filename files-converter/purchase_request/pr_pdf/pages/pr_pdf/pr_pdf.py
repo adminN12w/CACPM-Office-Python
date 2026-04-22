@@ -18,6 +18,7 @@ font_arial_narrow_path = BASE_DIR / "pr_pdf" / "assets" / "fonts" / "ARIALN.TTF"
 font_arial_black_path = BASE_DIR / "pr_pdf" / "assets" / "fonts" / "ARIBLK.TTF"
 font_arial_bold_path = BASE_DIR / "pr_pdf" / "assets" / "fonts" / "ARIALBD.TTF"
 font_arial_narrow_bold_path = BASE_DIR / "pr_pdf" / "assets" / "fonts" / "ARIALNB.TTF"
+font_dejavusans_path = BASE_DIR / "pr_pdf" / "assets" / "fonts" / "DEJAVUSANS.TTF"
 
 # Register using the dynamic path
 pdfmetrics.registerFont(TTFont('Arial', str(font_arial_path)))
@@ -25,6 +26,7 @@ pdfmetrics.registerFont(TTFont('Arial Narrow', str(font_arial_narrow_path)))
 pdfmetrics.registerFont(TTFont('Arial Black', str(font_arial_black_path)))
 pdfmetrics.registerFont(TTFont('Arial Bold', str(font_arial_bold_path)))
 pdfmetrics.registerFont(TTFont('Arial Narrow Bold', str(font_arial_narrow_bold_path)))
+pdfmetrics.registerFont(TTFont('DejaVu Sans', str(font_dejavusans_path)))
 
 styles = getSampleStyleSheet()
 
@@ -268,11 +270,12 @@ def build_header(data):
         checked = categories.get(key, '') == 'true'
         checkbox = "☑" if checked else "☐"
         label = categories_label[i]
-        
+        combined = f'<font name="DejaVu Sans">{checkbox}</font> {label}'
+
         if i < 2:
-            cat_row1.append(f"{checkbox} {label}")
+            cat_row1.append(combined)
         else:
-            cat_row2.append(f"{checkbox} {label}")
+            cat_row2.append(combined)
     
     # Pad rows to have consistent columns
     while len(cat_row1) < 2:
@@ -367,8 +370,8 @@ def build_table(data):
         ]
         table_data.append(row)
     
-    # Add padding rows to minimum 34 items
-    min_rows = 34
+    # Add padding rows to minimum 34 or 30 items
+    min_rows = 30 if len(items) <= 30 else 34
     padding_needed = max(0, min_rows - len(items))
     for j in range(padding_needed):
         row_num = len(items) + j + 1
@@ -442,7 +445,7 @@ def build_table(data):
     flow.append(header_cols_table)
     flow.append(items_table)
     flow.append(amount_table)
-    flow.append(Spacer(1, 5*mm))
+    flow.append(Spacer(1, 3*mm))
     
     return flow
 

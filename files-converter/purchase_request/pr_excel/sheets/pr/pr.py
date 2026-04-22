@@ -357,9 +357,9 @@ def write_pr_table(data: dict, workbook: xlsxwriter.Workbook, worksheet: xlsxwri
   items = data.get('items', [])
   
   # 1. Calculate how many items we have vs how many we want for a "full" look
-  min_required_rows = 34
   num_items = len(items)
-  # If num_items is 40, padding is 0. If num_items is 10, padding is 24.
+  min_required_rows = 30 if num_items <= 30 else 34
+  # If num_items is 30 or less, we want 30 rows. If num_items is more than 30, we want 34 rows.
   padding_rows = max(0, min_required_rows - num_items)
   python_grand_total = 0
 
