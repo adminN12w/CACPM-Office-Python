@@ -160,7 +160,6 @@ def fill_pr_pdf(output_path, data):
     elements.extend(build_approvals(data))
     
     doc.build(elements)
-    return output_path
 
 def build_header(data):
     """Build the header section with logo, title, and project info."""

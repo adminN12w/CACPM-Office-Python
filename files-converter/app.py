@@ -432,10 +432,16 @@ def generate_pr_pdf_endpoint():
 
     app.logger.info(f"PR Excel generation: UserID={request.user.get('userId')}")
 
+    buf = io.BytesIO()
     try:
-        pdf_file = generate_pr_pdf(data=data)
+        success = generate_pr_pdf(pr_data=data, summary_data=data, output_path=buf)
+
+        if not success:
+            return jsonify({"error": "PDF generation failed"}), 500
+
+        buf.seek(0)
         return send_file(
-            pdf_file,
+            buf,
             as_attachment=True,
             download_name="Purchase_Request.pdf",
             mimetype="application/pdf"
