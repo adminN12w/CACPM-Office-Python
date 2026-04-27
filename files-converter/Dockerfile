@@ -1,12 +1,9 @@
 # 1. Start with a lightweight Python machine
-FROM python:3.11-slim
+FROM python:3.12-slim
 
-# 2. Install LibreOffice and fonts (Essential for PDF conversion)
+# 2. Install dependencies
 # We combine commands to keep the 'machine' smaller
 RUN apt-get update && apt-get install -y \
-    libreoffice \
-    fonts-liberation \
-    libxml2-dev \
     redis-server \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
