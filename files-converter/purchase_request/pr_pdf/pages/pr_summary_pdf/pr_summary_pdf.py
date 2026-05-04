@@ -29,6 +29,8 @@ RAW_WIDTHS = [16.14, 20.14, 19.86, 13.43, 14.0, 14.71, 18.0, 19.71, 19.71]
 # Helpers
 # ---------------------------------------------------------------------------
 
+from .pdf_summary_helpers import write_currency
+
 def _col_widths(available_width: float) -> list:
     total = sum(RAW_WIDTHS)
     return [w / total * available_width for w in RAW_WIDTHS]
@@ -77,7 +79,7 @@ def _summary_table(data: dict, col_w: list) -> list:
 
     reports    = data.get("reports", [])
     summary    = data.get("summary", {})
-    grand_total = f'{summary.get("totalSpend", 0):,.2f}'
+    grand_total = summary.get("totalSpend", 0)
 
     # "SUMMARY" label above the table
     flowables.append(
@@ -100,7 +102,7 @@ def _summary_table(data: dict, col_w: list) -> list:
         ('LEFTPADDING', (0, 0), (-1, -1), 0),
         ('RIGHTPADDING', (0, 0), (-1, -1), 0),
         ("TOPPADDING",    (0, 0), (-1, -1), 0),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
     ]))
 
     title_row = [inner_title_table] + [""] * 8
@@ -109,7 +111,7 @@ def _summary_table(data: dict, col_w: list) -> list:
     hdr_row = [
         _p("MR #", size=8.91, leading=9),
         _p("Category", size=8.91, leading=9),
-        _p("Description", size=8.91, leading=9),
+        _p("Description", size=8.91, leading=9, align=TA_LEFT),
         "", "", "",
         _p("Total", size=8.91, leading=9),
         _p("Remark", size=8.91, leading=9),
@@ -118,49 +120,19 @@ def _summary_table(data: dict, col_w: list) -> list:
 
     table_data = [title_row, hdr_row]
     for mr in reports:
-        money_val = f'{mr.get("grandTotal", 0):,.2f}'
-        money_inner = Table(
-                [['$', money_val]], 
-                colWidths=[15, col_w[6] - 20] # Subtract padding
-            )
-            
-        money_inner.setStyle(TableStyle([
-            ('ALIGN', (0, 0), (0, 0), 'LEFT'),
-            ('ALIGN', (1, 0), (1, 0), 'RIGHT'),
-            ('LEFTPADDING', (0, 0), (-1, -1), 0),
-            ('RIGHTPADDING', (0, 0), (-1, -1), 2),
-            ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
-            ('TOPPADDING', (0, 0), (-1, -1), 0),
-            ('FONTNAME', (0, 0), (-1, -1), FONT),
-            ('FONTSIZE', (0, 0), (-1, -1), 8.91),
-        ]))
+        money_val = mr.get("grandTotal", 0)
         table_data.append([
             _p(mr.get("label", ""),              size=8.91, align=TA_CENTER),
             _p(mr.get("purpose", ""),            size=8.91, align=TA_LEFT),
             _p(mr.get("requestDescription", ""), size=8.91, align=TA_LEFT),
             "", "", "",
-            money_inner,
+            write_currency(money_val, 18),
             _p(mr.get("requestRemarks", ""),     size=8.91, align=TA_CENTER),
             "",
         ])
 
-    total_inner = Table(
-            [['$', grand_total]], 
-            colWidths=[15, col_w[6] - 20] # Subtract padding
-        )
-        
-    total_inner.setStyle(TableStyle([
-        ('ALIGN', (0, 0), (0, 0), 'LEFT'),
-        ('ALIGN', (1, 0), (1, 0), 'RIGHT'),
-        ('LEFTPADDING', (0, 0), (-1, -1), 0),
-        ('RIGHTPADDING', (0, 0), (-1, -1), 2),
-        ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
-        ('TOPPADDING', (0, 0), (-1, -1), 0),
-        ('FONTNAME', (0, 0), (-1, -1), FONT),
-        ('FONTSIZE', (0, 0), (-1, -1), 8.91),
-    ]))
     total_row_idx = 2 + len(reports)
-    table_data.append(["", "", "", "", "", "", total_inner, "", ""])
+    table_data.append(["", "", "", "", "", "", write_currency(grand_total, 18), "", ""])
 
     # ---- Style ----
     cmds = [
@@ -187,7 +159,6 @@ def _summary_table(data: dict, col_w: list) -> list:
         # Sub-header row
         ("SPAN",         (2, 1), (5, 1)),
         ("SPAN",         (7, 1), (8, 1)),
-        ("LINEABOVE",    (0, 1), (-1, 1), 0.5, BLACK),
         ("LINEBEFORE",   (0, 1), (0,  1), 0.5, BLACK),
         ("LINEAFTER",    (-1, 1), (-1, 1), 0.5, BLACK),
         ("INNERGRID",    (0, 1), (-1, 1), 0.5,  BLACK),
@@ -196,6 +167,7 @@ def _summary_table(data: dict, col_w: list) -> list:
         ("BOTTOMPADDING", (0, 1), (8, 1), 1.5),
 
         # Total row outer borders
+        ("FONTSIZE",      (0, total_row_idx), (-1, total_row_idx), 8.91),
         ("SPAN",       (0, total_row_idx), (5, total_row_idx)),
         ("SPAN",       (7, total_row_idx), (8, total_row_idx)),
         ("LINEABOVE",  (0, total_row_idx), (-1, total_row_idx), 0.5, BLACK),
@@ -208,12 +180,13 @@ def _summary_table(data: dict, col_w: list) -> list:
     # Data rows
     for i in range(2, total_row_idx):
         cmds += [
+            ("FONTSIZE",      (0, i), (-1, i), 8.91),
             ("SPAN",       (2, i), (5, i)),
             ("SPAN",       (7, i), (8, i)),
             ("INNERGRID",  (0, i), (-1, i), THIN,  BLACK),
             ("LINEABOVE", (0, i), (8, i), 0.5, BLACK),
             ("LINEBEFORE", (0, i), (0,  i), THIN, BLACK),
-            ("LINEAFTER",  (0, i), (8, i), THIN, BLACK),
+            ("LINEAFTER",  (8, i), (8, i), THIN, BLACK),
             ("ROWHEIGHT",  (i, i), (i, i), 14),
             ("TOPPADDING",    (0, i), (8, i), 1),
             ("BOTTOMPADDING", (0, i), (8, i), 1.5),
@@ -290,10 +263,7 @@ def _budget_table(data: dict, col_w: list) -> list:
         ("LEFTPADDING",   (0, 0), (-1, -1), 2),
         ("RIGHTPADDING",  (0, 0), (-1, -1), 2),
         ("ROWHEIGHT", (0, 0), (0, 0), 28),
-        ("LINEAFTER", (0, 0), (0, 0), 0.5, BLACK),
-        ("LINEAFTER", (1, 0), (3, 0), 0.5, BLACK),
-        ("LINEBEFORE", (1, 0), (3, 0), 0.5, BLACK),
-        ("LINEBEFORE", (-1, 0), (-1, 0), 0.5, BLACK),
+        ("LINEAFTER", (0, 0), (3, 0), 0.5, BLACK),
     ]))
     outer_hdr_table = Table([["", "", inner_hdr_table]], colWidths=[col_w[0], col_w[1], sum(budget_table_cols_w[2:7]) + 4])
     outer_hdr_table.setStyle(TableStyle([
@@ -321,10 +291,10 @@ def _budget_table(data: dict, col_w: list) -> list:
         table_data.append([
             "",
             _p(name,           align=TA_LEFT,  size=8.91),
-            _p(_money(mboq),   align=TA_RIGHT, size=8.91),
-            _p(_money(dmboq),  align=TA_RIGHT, size=8.91),
-            _p(_money(actual),    align=TA_RIGHT, size=8.91),
-            _p(_money(remaining), align=TA_RIGHT, size=8.91),
+            write_currency(mboq, 34),
+            write_currency(dmboq, 29),
+            write_currency(actual, 18),
+            write_currency(remaining, 21),
             _p(_pct(pct),         align=TA_RIGHT, size=8.91),
         ])
 
@@ -339,10 +309,10 @@ def _budget_table(data: dict, col_w: list) -> list:
     table_data.append([
         "",
         _p("Total Amount",           align=TA_LEFT,  size=8.91),
-        _p(_money(total_mboq),       align=TA_RIGHT, size=8.91),
-        _p(_money(total_dmboq),      align=TA_RIGHT, size=8.91),
-        _p(_money(total_actual),     align=TA_RIGHT, size=8.91),
-        _p(_money(total_remaining),  align=TA_RIGHT, size=8.91),
+        write_currency(total_mboq, 34),
+        write_currency(total_dmboq, 29),
+        write_currency(total_actual, 18),
+        write_currency(total_remaining, 21),
         _p(_pct(total_pct),          align=TA_RIGHT, size=8.91),
     ])
 

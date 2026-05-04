@@ -321,9 +321,10 @@ def write_pr_table(data: dict, workbook: xlsxwriter.Workbook, worksheet: xlsxwri
     'align': 'left',
     'valign': 'vcenter',
     'font_name': 'Arial',
-    'font_size': 12,
+    'font_size': 11,
     'bold': True,
-    'border': 2
+    'border': 2,
+    'indent': 0.5
   })
 
   text_left = workbook.add_format({
@@ -412,7 +413,7 @@ def write_pr_table(data: dict, workbook: xlsxwriter.Workbook, worksheet: xlsxwri
   worksheet.write_formula(total_row, 6, f'=SUM(G15:G{accum_up_to})', total_text_format, python_grand_total)
 
   worksheet.merge_range(amount_words_row, 0, amount_words_row, 1, 'Amount in words :', amount_words_format)
-  worksheet.merge_range(amount_words_row, 2, amount_words_row, 8, '', amount_words_text_format)
+  worksheet.merge_range(amount_words_row, 2, amount_words_row, 8, data.get('amountInWords', ''), amount_words_text_format)
 
   return amount_words_row
 

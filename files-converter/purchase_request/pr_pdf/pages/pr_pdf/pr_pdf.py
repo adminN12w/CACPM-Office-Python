@@ -9,6 +9,9 @@ from datetime import datetime
 import os
 from pathlib import Path
 
+# Helpers
+from .pr_pdf_helpers import write_currency
+
 # Get the path to the folder where THIS script is sitting
 BASE_DIR = Path(__file__).resolve().parents[3]
 
@@ -346,7 +349,7 @@ def build_table(data):
     table_data = []
 
     amount_row = [
-        ['Amount in words:', '', '', '', '', '', '', '', '']
+        ['Amount in words:', '', data.get('amountInWords', ''), '', '', '', '', '', '']
     ]
 
     # Add item rows
@@ -362,8 +365,8 @@ def build_table(data):
             item.get('description', ''),
             item.get('unit', ''),
             str(qty),
-            f"${unit_price:,.2f}",
-            f"${total:,.2f}",
+            write_currency(unit_price),
+            write_currency(total),
             item.get('brand', ''),
             item.get('note', '')
         ]
@@ -377,7 +380,7 @@ def build_table(data):
         table_data.append([str(row_num), '', '', '', '', '', '', ''])
     
     # Total row
-    table_data.append(['TOTAL', '', '', '', '', f"${grand_total:,.2f}", '', ''])
+    table_data.append(['TOTAL', '', '', '', '', write_currency(grand_total), '', ''])
     
     # Create table
     header_cols_table = Table(header_data, colWidths=table_col_widths, rowHeights=header_row_height)
@@ -392,15 +395,17 @@ def build_table(data):
         ('ALIGN', (0, 0), (0, -2), 'CENTER'),  # No column center
         ('ALIGN', (1, 0), (1, -2), 'LEFT'),    # Description left
         ('ALIGN', (2, 0), (4, -2), 'CENTER'),  # Unit, Qty, Unit price center
-        ('ALIGN', (5, 0), (5, -2), 'RIGHT'),   # Total price right
+        ('ALIGN', (5, 0), (5, -2), 'CENTER'),   # Total price center
         ('ALIGN', (6, 0), (7, -2), 'CENTER'), # Brand, Note center
         ('VALIGN', (0, 0), (-1, -2), 'MIDDLE'),
         ('TOPPADDING', (0,0), (-1,-1), 1*mm),
         ('BOTTOMPADDING', (0,0), (-1,-1), 0),
+        ('LEFTPADDING', (0,0), (-1,-1), 1*mm),
+        ('RIGHTPADDING', (0,0), (-1,-1), 1*mm),
         ('GRID', (0, 0), (-1, -2), 0.5, colors.black),
         
         # Total row styling
-        ('FONTNAME', (0, -1), (-1, -1), 'Arial Bold'),
+        ('FONTNAME', (0, -1), (-1, -1), 'Arial Narrow Bold'),
         ('FONTSIZE', (0, -1), (-1, -1), 7),
         ('SPAN', (0, -1), (2, -1)),  # TOTAL spans A-C
         ('ALIGN', (0, -1), (2, -1), 'CENTER'),
