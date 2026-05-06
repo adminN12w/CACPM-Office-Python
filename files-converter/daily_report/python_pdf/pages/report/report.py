@@ -267,6 +267,8 @@ def build_team_tables(data):
 	flow = []
 	
 	# Extract team data
+	mgmt_team_title = data.get('firstSectionTitle', 'Management Team')
+	work_team_title = data.get('secondSectionTitle', 'Site Team')
 	mgmt_team = data.get('managementTeam', [])
 	work_team_interior = data.get('workingTeamInterior', [])
 	work_team_mep = data.get('workingTeamMEP', [])
@@ -330,7 +332,7 @@ def build_team_tables(data):
 
 	# 3. Sub Headers - "Management Team" and "Site Team"
 	sub_header_table = Table(
-		[["Management Team", "Site Team"]], 
+		[[mgmt_team_title, work_team_title]], 
 		colWidths=[95*mm, 95*mm],
 		rowHeights=[4*mm]
 	)

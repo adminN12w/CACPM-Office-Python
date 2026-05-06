@@ -132,6 +132,8 @@ def fill_activities(ws, data, start_row=11): # Use start_row
     return shift
 
 def fill_team_tables(ws, data, start_row): 
+    mgmt_team_title = data.get('firstSectionTitle', 'Management Team')
+    work_team_title = data.get('secondSectionTitle', 'Site Team')
     mgmt_team = data.get('managementTeam', [])
     work_team_interior = data.get('workingTeamInterior', [])
     work_team_mep = data.get('workingTeamMEP', [])
@@ -173,8 +175,8 @@ def fill_team_tables(ws, data, start_row):
         cell = ws.cell(row=team_label_row, column=col)
         apply_standard_cell_style(cell, font_size=10, bold=True, center=True, white_fill=True)
     
-    ws.cell(row=team_label_row, column=2).value = "Management Team"
-    ws.cell(row=team_label_row, column=7).value = "Site Team"
+    ws.cell(row=team_label_row, column=2).value = mgmt_team_title
+    ws.cell(row=team_label_row, column=7).value = work_team_title
     safe_merge(ws, team_label_row, 2, team_label_row, 6)
     safe_merge(ws, team_label_row, 7, team_label_row, 11)
 
