@@ -549,22 +549,8 @@ def build_material_machinery_tables(data, remaining_height):
 	footer_height = 4*mm  # Footer
 	fixed_space = header_height + total_height + footer_height
 
-	# Calculate available space for data + empty rows
+	# Calculate available space for data rows + empty rows
 	available_for_data = available_height - fixed_space
-
-	# Calculate how many rows fit (4mm each)
-	total_rows_that_fit = max(0, int(available_for_data / (4*mm)))
-
-	# Ensure we have space for actual data
-	min_data_rows = max_rows
-	empty_rows = max(0, total_rows_that_fit - min_data_rows)
-
-	# print(f"Empty rows: {empty_rows}")
-	# print(f"Available height: {available_height/mm:.1f}mm")
-	# print(f"Fixed space: {fixed_space/mm:.1f}mm") 
-	# print(f"Available for data: {available_for_data/mm:.1f}mm")
-	# print(f"Total rows that fit: {total_rows_that_fit}")
-	# print(f"Min data rows: {min_data_rows}")
 
 	# 1. Main Headers - "Materials" and "Equipment"
 	main_header_table = Table([
@@ -651,6 +637,42 @@ def build_material_machinery_tables(data, remaining_height):
 			
 			mat_mach_data.append(mat_row + mach_row)
 
+	total_width = (30+10+21+13+21+30+10+21+13+21) * mm
+
+	# Create a draft table to calculate row heights
+	draft_data_table = Table(
+			mat_mach_data, 
+			colWidths=[30*mm, 10*mm, 21*mm, 13*mm, 21*mm, 30*mm, 10*mm, 21*mm, 13*mm, 21*mm],
+	)
+
+	draft_data_table.wrap(total_width, 0)
+	data_rows_heights_mm = []
+
+	for row_index, row in enumerate(mat_mach_data[:max_rows+1]):
+			current_row_max_height = 0
+			
+			for cell in row:
+					# Check if it's a Paragraph (which has the 'height' attribute)
+					if hasattr(cell, 'height'):
+							cell_height = cell.height
+					else:
+							# If it's just a string, we estimate based on default font size (approx 7pt)
+							# or treat it as 0 if it's an empty string ""
+							cell_height = 10 if cell != "" else 7
+							
+					# Keep track of the tallest cell in this row
+					if cell_height > current_row_max_height:
+							current_row_max_height = cell_height
+							
+			# Convert the tallest height to mm and store it
+			height_in_mm = (current_row_max_height / mm) + 1.53
+			data_rows_heights_mm.append(height_in_mm)
+			
+			# print(f"Row {row_index} Calculated Height: {height_in_mm:.2f} mm")
+
+	availible_empty_rows_height_mm = (available_for_data/mm) - sum(data_rows_heights_mm)
+	empty_rows = max(0, int(availible_empty_rows_height_mm / 4))
+
 	# Add dynamic empty rows after actual data
 	for i in range(empty_rows):
 			mat_row = ["", "", "", "", ""]
@@ -675,7 +697,13 @@ def build_material_machinery_tables(data, remaining_height):
 			('BOTTOMPADDING', (0, 0), (9, -1), 1*mm),
 			('LEADING', (0, 0), (-1, -1), 6), 
 	]))
-	
+
+	# print(f"Empty rows: {empty_rows}")
+	# print(f"Available height: {available_height/mm:.1f}mm")
+	# print(f"All Row Heights (mm) Sum Up: {sum(data_rows_heights_mm):.2f} mm")
+	# print(f"Available for data: {available_for_data/mm:.1f}mm")
+	# print(f"Fixed space: {fixed_space/mm:.1f}mm") 
+
 	flow.append(data_table)
 	
 	# 5. Total Row
