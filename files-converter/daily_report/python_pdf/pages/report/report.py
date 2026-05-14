@@ -149,6 +149,7 @@ def build_header(data):
 
 	info_table = Table(info_table_content, colWidths=info_col_widths)
 	info_table.setStyle(TableStyle([
+			('SPAN', (0, 0), (1, 0)), # Project Name spans both columns
 			('LEFTPADDING', (0, 0), (-1, -1), 0),
 			('RIGHTPADDING', (0, 0), (-1, -1), 0),
 			('TOPPADDING', (0, 0), (-1, -1), 1*mm),    # Tighten vertical gaps between info lines
@@ -213,8 +214,12 @@ def build_activities(data):
 			today_lines, next_lines = ["No activities reported."], [""]
 
 	# 3. Prepare Rows (REMOVED THE "" SPACER HERE)
-	max_rows = max(len(today_lines), len(next_lines))
 	table_data = []
+	min_rows = 5
+	data_rows = max(len(today_lines), len(next_lines))
+	max_rows = data_rows if data_rows > min_rows else min_rows
+	empty_rows_to_add = max_rows - data_rows if data_rows < max_rows else 0
+	rows_heights = ([None] * data_rows) + ([4*mm] * empty_rows_to_add)
 	
 	for i in range(max_rows):
 			t_text = today_lines[i] if i < len(today_lines) else ""
@@ -227,7 +232,7 @@ def build_activities(data):
 			])
 
 	# 4. Build Data Table (Matched to 2 columns)
-	activities_data_table = Table(table_data, colWidths=[95*mm, 95*mm])
+	activities_data_table = Table(table_data, colWidths=[95*mm, 95*mm], rowHeights=rows_heights)
 	
 	activities_data_table.setStyle(TableStyle([
 			('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
@@ -243,9 +248,9 @@ def build_activities(data):
 	flow.append(Spacer(1, 0*mm))
 	
 	# Calculate height based on content
-	max_activity_lines = max(len(today_lines), len(next_lines))
-	height_used = 4*mm + (max_activity_lines * 4*mm)
 	# Header + data rows
+	# TODO: max_rows height is a bit fixed at 4*mm but you could calculate it based on actual rows height of activities_data_table
+	height_used = 4*mm + (max_rows * 4*mm)
 	
 	return flow, height_used
 
@@ -384,6 +389,9 @@ def build_team_tables(data):
 			# 1. First, print Management Team members
 			if i < len(mgmt_team):
 					mgmt = mgmt_team[i]
+					mgmt_prev = '-' if mgmt.get('prev', 0) == 0 else mgmt.get('prev', 0)
+					mgmt_today = '-' if mgmt.get('today', 0) == 0 else mgmt.get('today', 0)
+					mgmt_acc = '-' if mgmt.get('accumulated', 0) == 0 else mgmt.get('accumulated', 0)
 
 					total_left_prev += mgmt.get('prev', 0)
 					total_left_today += mgmt.get('today', 0)
@@ -391,9 +399,9 @@ def build_team_tables(data):
 
 					mgmt_row = [
 							Paragraph(mgmt.get('description', ''), cell_style),
-							Paragraph(str(mgmt.get('prev', 0)), cell_number_style),
-							Paragraph(str(mgmt.get('today', 0)), cell_number_style),
-							Paragraph(str(mgmt.get('accumulated', 0)), cell_number_style)
+							Paragraph(str(mgmt_prev), cell_number_style),
+							Paragraph(str(mgmt_today), cell_number_style),
+							Paragraph(str(mgmt_acc), cell_number_style)
 					]
 			
 			# 2. Exactly one row after Management, print the MEP Header
@@ -408,6 +416,9 @@ def build_team_tables(data):
 					
 					if mep_idx < len(work_team_mep):
 							mep = work_team_mep[mep_idx]
+							mep_prev = '-' if mep.get('prev', 0) == 0 else mep.get('prev', 0)
+							mep_today = '-' if mep.get('today', 0) == 0 else mep.get('today', 0)
+							mep_acc = '-' if mep.get('accumulated', 0) == 0 else mep.get('accumulated', 0)
 
 							total_left_prev += mep.get('prev', 0)
 							total_left_today += mep.get('today', 0)
@@ -415,9 +426,9 @@ def build_team_tables(data):
 
 							mgmt_row = [
 									Paragraph(mep.get('description', ''), cell_style),
-									Paragraph(str(mep.get('prev', 0)), cell_number_style),
-									Paragraph(str(mep.get('today', 0)), cell_number_style),
-									Paragraph(str(mep.get('accumulated', 0)), cell_number_style)
+									Paragraph(str(mep_prev), cell_number_style),
+									Paragraph(str(mep_today), cell_number_style),
+									Paragraph(str(mep_acc), cell_number_style)
 							]
 					else:
 							mgmt_row = ["", "", "", ""]
@@ -427,6 +438,9 @@ def build_team_tables(data):
 			# Site team data (right side)
 			if i < len(work_team_interior):
 					site = work_team_interior[i]
+					site_prev = '-' if site.get('prev', 0) == 0 else site.get('prev', 0)
+					site_today = '-' if site.get('today', 0) == 0 else site.get('today', 0)
+					site_acc = '-' if site.get('accumulated', 0) == 0 else site.get('accumulated', 0)
 
 					total_right_prev += site.get('prev', 0)
 					total_right_today += site.get('today', 0)
@@ -434,9 +448,9 @@ def build_team_tables(data):
 
 					site_row = [
 							Paragraph(site.get('description', ''), cell_style),
-							Paragraph(str(site.get('prev', 0)), cell_number_style),
-							Paragraph(str(site.get('today', 0)), cell_number_style),
-							Paragraph(str(site.get('accumulated', 0)), cell_number_style)
+							Paragraph(str(site_prev), cell_number_style),
+							Paragraph(str(site_today), cell_number_style),
+							Paragraph(str(site_acc), cell_number_style)
 					]
 			else:
 					site_row = ["", "", "", ""]
@@ -492,13 +506,13 @@ def build_team_tables(data):
 	total_table_data = [
 			[
 					"TOTAL", 
-					Paragraph(str(total_left_prev), cell_number_style),
-					Paragraph(str(total_left_today), cell_number_style),
-					Paragraph(str(total_left_acc), cell_number_style),
+					Paragraph(str(total_left_prev if total_left_prev != 0 else '-'), cell_number_style),
+					Paragraph(str(total_left_today if total_left_today != 0 else '-'), cell_number_style),
+					Paragraph(str(total_left_acc if total_left_acc != 0 else '-'), cell_number_style),
 					"TOTAL", 
-					Paragraph(str(total_right_prev), cell_number_style),
-					Paragraph(str(total_right_today), cell_number_style),
-					Paragraph(str(total_right_acc), cell_number_style)
+					Paragraph(str(total_right_prev if total_right_prev != 0 else '-'), cell_number_style),
+					Paragraph(str(total_right_today if total_right_today != 0 else '-'), cell_number_style),
+					Paragraph(str(total_right_acc if total_right_acc != 0 else '-'), cell_number_style)
 			]
 	]
 
@@ -604,6 +618,9 @@ def build_material_machinery_tables(data, remaining_height):
 			# Materials data (left side)
 			if i < len(materials):
 					mat = materials[i]
+					mat_prev = '-' if mat.get('prev', 0) == 0 else mat.get('prev', 0)
+					mat_today = '-' if mat.get('today', 0) == 0 else mat.get('today', 0)
+					mat_acc = '-' if mat.get('accumulated', 0) == 0 else mat.get('accumulated', 0)
 					total_mat_prev += mat.get('prev', 0)
 					total_mat_today += mat.get('today', 0)
 					total_mat_acc += mat.get('accumulated', 0)
@@ -611,9 +628,9 @@ def build_material_machinery_tables(data, remaining_height):
 					mat_row = [
 							Paragraph(mat.get('description', ''), cell_style),
 							Paragraph(mat.get('unit', ''), cell_style),
-							Paragraph(str(mat.get('prev', 0)), cell_number_style),
-							Paragraph(str(mat.get('today', 0)), cell_number_style),
-							Paragraph(str(mat.get('accumulated', 0)), cell_number_style)
+							Paragraph(str(mat_prev), cell_number_style),
+							Paragraph(str(mat_today), cell_number_style),
+							Paragraph(str(mat_acc), cell_number_style)
 					]
 			else:
 					mat_row = ["", "", "", "", ""]
@@ -621,6 +638,9 @@ def build_material_machinery_tables(data, remaining_height):
 			# Machinery data (right side)
 			if i < len(machinery):
 					mach = machinery[i]
+					mach_prev = '-' if mach.get('prev', 0) == 0 else mach.get('prev', 0)
+					mach_today = '-' if mach.get('today', 0) == 0 else mach.get('today', 0)
+					mach_acc = '-' if mach.get('accumulated', 0) == 0 else mach.get('accumulated', 0)
 					total_mach_prev += mach.get('prev', 0)
 					total_mach_today += mach.get('today', 0)
 					total_mach_acc += mach.get('accumulated', 0)
@@ -628,9 +648,9 @@ def build_material_machinery_tables(data, remaining_height):
 					mach_row = [
 							Paragraph(mach.get('description', ''), cell_style),
 							Paragraph(mach.get('unit', ''), cell_style),
-							Paragraph(str(mach.get('prev', 0)), cell_number_style),
-							Paragraph(str(mach.get('today', 0)), cell_number_style),
-							Paragraph(str(mach.get('accumulated', 0)), cell_number_style)
+							Paragraph(str(mach_prev), cell_number_style),
+							Paragraph(str(mach_today), cell_number_style),
+							Paragraph(str(mach_acc), cell_number_style)
 					]
 			else:
 					mach_row = ["", "", "", "", ""]
@@ -711,9 +731,9 @@ def build_material_machinery_tables(data, remaining_height):
 			[
 					"", "", "", "", "",
 					"TOTAL", "",
-					Paragraph(str(total_mach_prev), cell_number_style),
-					Paragraph(str(total_mach_today), cell_number_style),
-					Paragraph(str(total_mach_acc), cell_number_style)
+					Paragraph(str(total_mach_prev if total_mach_prev != 0 else '-'), cell_number_style),
+					Paragraph(str(total_mach_today if total_mach_today != 0 else '-'), cell_number_style),
+					Paragraph(str(total_mach_acc if total_mach_acc != 0 else '-'), cell_number_style)
 			]
 	]
 	
